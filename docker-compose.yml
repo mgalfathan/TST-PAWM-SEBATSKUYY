@@ -20,7 +20,7 @@ services:
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
-      - "8080:80"             # hanya untuk tes lokal, publik lewat tunnel
+      - "${GATEWAY_PORT:-8080}:80"   # default 8080. Di STB bisa diset GATEWAY_PORT=80 lewat .env
     mem_limit: 64m
     cpus: 0.25
 
