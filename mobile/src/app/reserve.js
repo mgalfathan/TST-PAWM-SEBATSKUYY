@@ -10,7 +10,7 @@ export default function ReserveScreen() {
   async function reserve(plate) {
     const { reservation } = await ApiService.createReservation(zoneId, plate);
     const until = new Date(reservation.expiresAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    Alert.alert('Reservasi berhasil', `Slot ${reservation.slotCode} ditahan sampai ${until}.`);
+    Alert.alert('Reservasi Berhasil', `Slot ${reservation.slotCode} ditahan sampai ${until}.`);
     router.replace('/activity');
   }
 
@@ -18,7 +18,7 @@ export default function ReserveScreen() {
     <PlateForm
       zoneName={zoneName}
       intro="Slot ditahan 15 menit. Kalau kendaraan belum masuk, reservasi batal otomatis. Tarif dikunci saat reservasi."
-      submitLabel="Pesan slot"
+      submitLabel="Pesan Slot"
       onSubmit={reserve}
     />
   );

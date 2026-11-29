@@ -54,7 +54,7 @@ Petugas Dishub bisa melihat slot yang terisi tanpa sesi aktif sebagai kandidat p
 | Sensor / ANPR | Disimulasikan tiap 5 menit di service, juga bisa lewat endpoint `PATCH` dengan API key | Kelompok IoT bisa mengirim status slot |
 | Penegakan | Daftar kandidat pelanggaran, catat tindakan | Khusus peran petugas/admin |
 | Akun | Registrasi, login, profil, kendaraan | JWT berlaku 12 jam, tidak ada refresh token dan logout |
-| Aplikasi mobile | React Native (Expo) dengan stack + tab | Memanggil API kelompok lain di layar "Info Kota" |
+| Aplikasi mobile | React Native (Expo) dengan stack + tab | Memanggil API kelompok lain di Beranda dan Detail Zona |
 | Event domain | Nama event ikut di response (`ReservasiDibuat`, dll.) | **Belum ada** webhook, message broker, atau push |
 
 ParkirIn **tidak** melakukan: navigasi rute, pembayaran sungguhan, integrasi sensor fisik, atau data parkir real-time dari pihak ketiga.
@@ -551,7 +551,7 @@ Integrasi dijalankan di dalam aplikasi mobile ParkirIn (`mobile/src/services/`),
 
 | Kelompok | Endpoint yang dipakai | Dipakai di fitur | Cache | Kalau API mati |
 | --- | --- | --- | --- | --- |
-| fah (JamHijau) | `GET https://fah.stei.site/api/risk?lat=&lon=&profile=` | Kartu "Kondisi udara sekitar" di Detail Zona (level sekarang, ISPU, UV, suhu, jam hijau, 6 jam ke depan, pilihan profil kesehatan) dan ringkasan udara di Info Kota | 15 menit per koordinat dan profil | Pakai data terakhir dengan tanda waktu, atau pesan "belum bisa dimuat" + tombol coba lagi |
+| fah (JamHijau) | `GET https://fah.stei.site/api/risk?lat=&lon=&profile=` | Kartu "Kondisi udara sekitar" di Detail Zona (level sekarang, ISPU, UV, suhu, jam hijau, 6 jam ke depan, pilihan profil kesehatan) dan ringkasan udara di Beranda | 15 menit per koordinat dan profil | Pakai data terakhir dengan tanda waktu, atau pesan "belum bisa dimuat" + tombol coba lagi |
 | Dine-N-Dash | `GET /api/mobility/locations`, `POST /api/meal-planning/recommendations` | Layar "Parkir & Makan" dari zona Jl. Ganesha (ITB): warung yang masih keburu sebelum kelas | 30 menit untuk daftar lokasi | Pesan error di form. Selama API mereka belum online, app memakai mock yang mengikuti kontrak dan data contoh mereka |
 
 Konfigurasi di `mobile/.env`:
@@ -570,7 +570,7 @@ Kalau kelompok kalian ingin masuk ke ParkirIn, kirimkan endpoint GET publik berf
 | --- | --- | --- |
 | Transportasi publik | Rekomendasi park and ride: parkir dekat halte | Pemetaan halte ke zona ParkirIn |
 | Pendapatan daerah / retribusi | Laporan pendapatan parkir dari pembayaran | ACL di ParkirIn untuk format laporan mereka |
-| Lingkungan / kualitas udara | Info kondisi kawasan sebelum parkir | Cukup dipanggil dari app (sudah bisa lewat Info Kota) |
+| Lingkungan / kualitas udara | Info kondisi kawasan sebelum parkir | Cukup dipanggil dari app (sudah tampil di Beranda dan Detail Zona) |
 | Sensor IoT sungguhan | Status slot real | Pemetaan ID sensor ke `slotId`, dan API key per perangkat |
 | Payment gateway | Ganti pembayaran simulasi | Adapter di endpoint `/pay`, tanpa mengubah model sesi |
 
@@ -639,7 +639,7 @@ Path relatif terhadap root repositori.
 | `mobile/src/services/jamhijau.js` | Adapter JamHijau (kelompok fah) |
 | `mobile/src/services/dinendash.js`, `dinendashMock.js` | Adapter Dine-N-Dash dan mock-nya |
 | `mobile/src/config.js` | Mengubah URL API sendiri dan API partner |
-| `mobile/src/app/(tabs)/city.js`, `mobile/src/components/AirQualityCard.js`, `mobile/src/app/meal.js` | Tampilan data kelompok lain |
+| `mobile/src/app/(tabs)/index.js`, `mobile/src/components/AirQualityCard.js`, `mobile/src/app/meal.js` | Tampilan data kelompok lain |
 
 ---
 

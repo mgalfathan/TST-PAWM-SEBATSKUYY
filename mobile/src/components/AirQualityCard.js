@@ -1,17 +1,21 @@
-// Kartu kondisi udara dari JamHijau (kelompok fah) untuk koordinat zona parkir.
+// Kondisi udara di sekitar zona (data dari API kualitas udara mitra). Ringkas, bisa dibuka untuk detail.
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import ApiService from '../services/ApiService';
 import { getItem, setItem } from '../services/storage';
-import { Badge, Button, Card, colors, s } from './ui';
+import { titleCase } from '../services/format';
+import { Button, Card, Chip, IconTile, colors, font, s } from './ui';
 
-const PROFILE_KEY = 'parkirin_health_profile';
+export const PROFILE_KEY = 'parkirin_health_profile';
 const levelTone = { HIJAU: 'success', KUNING: 'warning', MERAH: 'danger' };
+const levelColor = { HIJAU: colors.success, KUNING: colors.warning, MERAH: colors.danger };
 const fmt = (v, unit = '') => (v === null || v === undefined ? '-' : `${v}${unit}`);
-const clock = (ms) => new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const clock = (ms) => new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
 
-export default function AirQualityCard({ lat, lng }) {
+export default function AirQualityCard({ lat, lng, startOpen = false }) {
   const [profile, setProfile] = useState(null);
+  const [open, setOpen] = useState(startOpen);
   const [state, setState] = useState({ status: 'loading' });
 
   useEffect(() => {
@@ -39,62 +43,82 @@ export default function AirQualityCard({ lat, lng }) {
   };
 
   const d = state.data;
+  let title = 'Memuat kondisi udara';
+  let subtitle = '';
+  let tone = 'muted';
+  if (state.status === 'error') {
+    title = 'Data Udara Belum Tersedia';
+    subtitle = 'Fitur parkir tetap bisa dipakai';
+  } else if (state.status === 'ok') {
+    tone = levelTone[d.level] || 'muted';
+    title = d.level ? `Udara ${titleCase(d.level)}${d.ispu != null ? `, ISPU ${d.ispu}` : ''}` : 'Data Udara Tidak Lengkap';
+    subtitle = d.greenWindow ? `Waktu terbaik di luar ${d.greenWindow.start}–${d.greenWindow.end}` : d.advice;
+  }
+
   return (
-    <Card>
-      <View style={s.row}>
-        <Text style={s.h2}>Kondisi udara sekitar</Text>
-        <Badge label="JamHijau" tone="muted" />
-      </View>
+    <Card style={{ paddingVertical: 12 }}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      >
+        <IconTile name="leaf-outline" tone={tone} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.bodyStrong}>{title}</Text>
+          {subtitle ? <Text style={s.muted} numberOfLines={open ? undefined : 1}>{subtitle}</Text> : null}
+        </View>
+        {state.status === 'loading' ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+        )}
+      </Pressable>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {ApiService.healthProfiles.map((p) => (
-          <Pressable
-            key={p.value}
-            onPress={() => choose(p.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: profile === p.value }}
-            style={[s.badge, { backgroundColor: profile === p.value ? colors.primary : colors.primarySoft }]}
-          >
-            <Text style={[s.badgeText, { color: profile === p.value ? '#fff' : colors.primary }]}>{p.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      {state.status === 'loading' && <ActivityIndicator color={colors.primary} style={{ marginVertical: 8 }} />}
-
-      {state.status === 'error' && (
-        <View style={{ gap: 6 }}>
-          <Text style={s.muted}>Data udara dari JamHijau belum bisa dimuat ({state.message}). Fitur parkir tetap bisa dipakai.</Text>
-          <Button title="Coba lagi" variant="outline" onPress={load} />
+      {open && state.status === 'error' && (
+        <View style={{ gap: 8, marginTop: 4 }}>
+          <Text style={s.muted}>Belum bisa terhubung ({state.message}).</Text>
+          <Button title="Coba Lagi" variant="outline" small onPress={load} />
         </View>
       )}
 
-      {state.status === 'ok' && (
-        <View style={{ gap: 4 }}>
-          <View style={[s.row, { justifyContent: 'flex-start' }]}>
-            <Badge label={d.level || 'TIDAK LENGKAP'} tone={levelTone[d.level] || 'muted'} />
-            <Text style={[s.body, { flex: 1 }]}>{d.advice}</Text>
-          </View>
-          <Text style={s.muted}>
-            ISPU {fmt(d.ispu)}{d.ispuCategory ? ` (${d.ispuCategory})` : ''} · UV {fmt(d.uvIndex)} · Suhu {fmt(d.temperature, '°C')} · Terasa {fmt(d.heatIndex, '°C')}
-          </Text>
-          <Text style={s.body}>
-            {d.greenWindow
-              ? `Jam hijau: ${d.greenWindow.start}–${d.greenWindow.end} (${d.greenWindow.hours} jam)`
-              : 'Tidak ada jam hijau dalam 24 jam ke depan'}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap' }}>
-            {d.nextHours.map((h) => (
-              <View key={h.time} style={{ alignItems: 'center', minWidth: 44 }}>
-                <Text style={s.muted}>{h.time}</Text>
-                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: h.level === 'HIJAU' ? colors.success : h.level === 'KUNING' ? colors.warning : h.level === 'MERAH' ? colors.danger : colors.border }} />
+      {open && state.status === 'ok' && (
+        <View style={{ gap: 12, marginTop: 6 }}>
+          <Text style={s.body}>{d.advice}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {[
+              ['ISPU', fmt(d.ispu)],
+              ['UV', fmt(d.uvIndex)],
+              ['Suhu', fmt(d.temperature, '°')],
+              ['Terasa', fmt(d.heatIndex, '°')],
+            ].map(([k, v]) => (
+              <View key={k} style={{ flex: 1, backgroundColor: colors.soft, borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
+                <Text style={[s.muted, { fontSize: 11 }]}>{k}</Text>
+                <Text style={{ fontFamily: font.bold, fontSize: 15, color: colors.ink }}>{v}</Text>
               </View>
             ))}
           </View>
-          {d.missing.length > 0 && <Text style={s.muted}>Data tidak tersedia: {d.missing.join(', ')}</Text>}
-          <Text style={[s.muted, { fontSize: 11 }]}>
-            Sumber: JamHijau ({d.source}){d.stale ? ` · data terakhir ${clock(d.fetchedAt)}, JamHijau sedang tidak bisa dihubungi` : ''}
-          </Text>
+          <View>
+            <Text style={[s.label, { marginBottom: 8 }]}>6 Jam ke Depan</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              {d.nextHours.map((h) => (
+                <View key={h.time} style={{ alignItems: 'center', gap: 4 }}>
+                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: levelColor[h.level] || colors.border }} />
+                  <Text style={[s.muted, { fontSize: 11 }]}>{h.time}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={{ gap: 8 }}>
+            <Text style={s.label}>Profil Kesehatan</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {ApiService.healthProfiles.map((p) => (
+                <Chip key={p.value} label={p.label} active={profile === p.value} onPress={() => choose(p.value)} />
+              ))}
+            </View>
+          </View>
+          {d.missing.length > 0 && <Text style={s.muted}>Data belum tersedia: {d.missing.join(', ')}</Text>}
+          {d.stale && <Text style={s.muted}>Menampilkan data terakhir pukul {clock(d.fetchedAt)}, sumber sedang tidak bisa dihubungi.</Text>}
         </View>
       )}
     </Card>

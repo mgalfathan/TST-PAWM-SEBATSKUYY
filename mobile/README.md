@@ -8,14 +8,15 @@ Aplikasi React Native (Expo SDK 58, Expo Router) untuk ParkirIn.
 | --- | --- | --- |
 | Login | Stack | Form email dan password dengan validasi |
 | Daftar | Stack | Form registrasi dengan validasi (nama, email, password, konfirmasi, plat) |
-| Cari Parkir | Tab | Daftar zona, slot kosong, tarif, filter zona kosong |
-| Detail Zona | Stack | Tarif dinamis, status tiap slot, kondisi udara (JamHijau), tombol reservasi, check-in, dan Parkir & Makan |
+| Beranda | Tab | Banner sesi/reservasi aktif dengan timer, ringkasan udara (JamHijau), cari zona, filter Terdekat/Ada Slot/Termurah/Kampus, kartu zona dengan bar okupansi |
+| Detail Zona | Stack | Slot kosong, penjelasan tarif dinamis, peta slot per sisi jalan/lantai, kondisi udara (JamHijau), Parkir & Makan, tombol Reservasi dan Check-In di bawah |
 | Reservasi | Stack | Form plat nomor dengan validasi |
 | Check-in | Stack | Form plat nomor dengan validasi |
-| Aktivitas | Tab | Sesi dan reservasi, akhiri parkir, bayar, batalkan |
+| Aktivitas | Tab | Tab Berjalan (timer, estimasi biaya, hitung mundur reservasi) dan Riwayat per tanggal, total pengeluaran bulan ini, bayar lewat lembar bawah |
 | Parkir & Makan | Stack | Form jadwal kelas dengan validasi, rekomendasi warung dari Dine-N-Dash |
-| Info Kota | Tab | Parkir terdekat ITB (ParkirIn), kualitas udara (JamHijau), status Dine-N-Dash |
-| Profil | Tab | Data akun, tambah kendaraan, keluar |
+| Profil | Tab | Data akun, kendaraan (chip + tambah lewat lembar bawah), profil kesehatan, tentang aplikasi, keluar |
+
+Tampilan: font Plus Jakarta Sans, warna utama teal #0E7C66, aksen saffron #F5B700, latar krem #F6F4EE. Nama aplikasi mitra tidak ditampilkan di UI, cukup di dokumentasi.
 
 Semua panggilan HTTP ada di `src/services/ApiService.js`:
 
@@ -28,7 +29,7 @@ Semua panggilan memakai timeout 10 detik. Data kelompok lain di-cache, dan kalau
 ## Testing
 
 ```bash
-npm test     # 33 unit test Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati
+npm test     # 48 tes Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati, semua layar bisa di-load, helper timer dan biaya
 ```
 
 ## Menjalankan
@@ -59,7 +60,7 @@ src/
     login.js, register.js, reserve.js, checkin.js
     zone/[id].js
     (tabs)/_layout.js  Tabs
-    (tabs)/index.js, activity.js, city.js, profile.js
+    (tabs)/index.js, activity.js, profile.js
   services/ApiService.js, storage.js, validators.js
   context/AuthContext.js
   components/ui.js, PlateForm.js

@@ -8,7 +8,7 @@ export const HEALTH_PROFILES = [
   { value: 'umum', label: 'Umum' },
   { value: 'asma', label: 'Asma' },
   { value: 'lansia', label: 'Lansia' },
-  { value: 'ibu_hamil', label: 'Ibu hamil' },
+  { value: 'ibu_hamil', label: 'Ibu Hamil' },
   { value: 'anak', label: 'Anak' },
 ];
 

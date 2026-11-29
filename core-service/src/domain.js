@@ -66,6 +66,7 @@ function zoneView(zone) {
     operatingHours: zone.operatingHours,
     location: { lat: zone.lat, lng: zone.lng },
     ...zoneStats(zone.id),
+    baseTariff: zone.baseTariff,
     tariffPerHour: computeTariff(zone).perHour,
   };
 }

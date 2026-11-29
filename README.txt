@@ -18,15 +18,13 @@ ParkirIn+ menggabungkan tiga layanan menjadi satu pengalaman parkir di sekitar k
   Dine-N-Dash                 : warung yang masih keburu sebelum kelas
 
 Alur pakai:
-  1. Pengguna memilih zona parkir di tab "Cari Parkir".
+  1. Pengguna memilih zona parkir di Beranda (ringkasan udara JamHijau juga tampil di sini).
   2. Detail Zona menampilkan slot, tarif, dan kondisi udara di koordinat zona itu
      (JamHijau), sesuai profil kesehatan pengguna (umum, asma, lansia, ibu hamil, anak).
      Gunanya: memutuskan perlu jalan kaki jauh dari tempat parkir atau tidak.
-  3. Untuk zona Jl. Ganesha (ITB), tombol "Cari warung sebelum kelas" membuka layar
+  3. Untuk zona Jl. Ganesha (ITB), kartu "Parkir & Makan" membuka layar
      Parkir & Makan. Pengguna mengisi lokasi asal, lokasi kelas, jam, dan cara makan.
      Dine-N-Dash menghitung warung yang masih keburu.
-  4. Tab "Info Kota" merangkum parkir terdekat ITB, kualitas udara, dan saran parkir
-     (udara buruk: parkir terdekat, udara baik: parkir paling lega).
 
 
 2. ARSITEKTUR
@@ -54,7 +52,7 @@ cloudflared). Layanan integrasi digabung ke aplikasi mobile (slide "Arsitektur T
 a) JamHijau - kelompok fah (Syafaq Jiwa Raharjo, Faiz Muhammad Sauqi)
    Base URL   : https://fah.stei.site/api   (Swagger: /api/docs)
    Endpoint   : GET /risk?lat=&lon=&profile=
-   Dipakai di : Detail Zona (kartu Kondisi udara sekitar), Info Kota
+   Dipakai di : Beranda (ringkasan udara) dan Detail Zona (kartu kondisi udara)
    Data       : level jam sekarang (HIJAU/KUNING/MERAH, bisa null), ISPU, UV, suhu,
                 heat index, greenWindow, 6 jam ke depan
    Auth       : X-API-Key opsional (minta lewat GitHub Issue github.com/faizsauqii/fah)
@@ -66,7 +64,7 @@ b) Dine-N-Dash (repositori github.com/danyaSoe/dine-n-dash)
    Base URL   : belum online saat dokumen ini ditulis
    Endpoint   : GET /api/mobility/locations
                 POST /api/meal-planning/recommendations
-   Dipakai di : layar Parkir & Makan (dari Detail Zona Jl. Ganesha dan Info Kota)
+   Dipakai di : layar Parkir & Makan (dari Detail Zona Jl. Ganesha)
    Data kirim : origin, destination, ready_time (HH:MM), class_start (HH:MM),
                 buffer_minutes, meal_mode, meal_duration_minutes
    Auth       : tanpa auth
@@ -90,7 +88,7 @@ c) API ParkirIn untuk kelompok lain
   "Coba lagi". Kalau ada data lama, data itu ditampilkan dengan tanda waktu.
 - Dine-N-Dash mati atau error: form menampilkan pesan, fitur parkir lain tidak terganggu.
 - Respons rusak atau HTML dari gateway tidak membuat app crash.
-- Info Kota memuat tiap sumber terpisah, satu sumber mati tidak menghentikan yang lain.
+- Beranda memuat zona dan udara terpisah, satu sumber mati tidak menghentikan yang lain.
 
 
 5. MENJALANKAN

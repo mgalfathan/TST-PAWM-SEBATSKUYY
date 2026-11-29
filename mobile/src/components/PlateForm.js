@@ -1,9 +1,9 @@
 // Form plat nomor dipakai di layar Reservasi dan Check-in.
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { normalizePlate, validatePlate } from '../services/validators';
-import { Button, Card, Field, FormError, colors, s } from './ui';
+import { Button, Card, Chip, Field, FormError, s } from './ui';
 
 export default function PlateForm({ zoneName, intro, submitLabel, onSubmit }) {
   const { user } = useAuth();
@@ -38,7 +38,7 @@ export default function PlateForm({ zoneName, intro, submitLabel, onSubmit }) {
       </Card>
       <FormError message={formError} />
       <Field
-        label="Plat nomor kendaraan"
+        label="Plat Nomor Kendaraan"
         value={plate}
         onChangeText={setPlate}
         autoCapitalize="characters"
@@ -48,9 +48,7 @@ export default function PlateForm({ zoneName, intro, submitLabel, onSubmit }) {
       {vehicles.length > 0 && (
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: -4, marginBottom: 8 }}>
           {vehicles.map((v) => (
-            <Pressable key={v} onPress={() => setPlate(v)} style={[s.badge, { backgroundColor: colors.primarySoft }]}>
-              <Text style={[s.badgeText, { color: colors.primary }]}>{v}</Text>
-            </Pressable>
+            <Chip key={v} label={v} active={normalizePlate(plate) === v} onPress={() => setPlate(v)} />
           ))}
         </View>
       )}

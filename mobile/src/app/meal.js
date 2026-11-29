@@ -1,11 +1,11 @@
-// Parkir & Makan: integrasi Dine-N-Dash.
+// Parkir & Makan: integrasi Dine-N-Dash (nama mitra tidak ditampilkan di UI).
 // Setelah parkir di dekat kampus, cari warung yang masih keburu sebelum kelas mulai.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import ApiService from '../services/ApiService';
 import { nowRounded, validateMealForm } from '../services/validators';
-import { Badge, Button, Card, Empty, Field, FormError, colors, s } from '../components/ui';
+import { Badge, Button, Card, Chip, Empty, Field, FormError, colors, font, s } from '../components/ui';
 
 function Chips({ label, options, value, onChange, error }) {
   return (
@@ -13,15 +13,7 @@ function Chips({ label, options, value, onChange, error }) {
       <Text style={s.label}>{label}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {options.map((o) => (
-          <Pressable
-            key={o.value}
-            onPress={() => onChange(o.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === o.value }}
-            style={[s.badge, { paddingHorizontal: 12, paddingVertical: 7, backgroundColor: value === o.value ? colors.primary : colors.primarySoft }]}
-          >
-            <Text style={[s.badgeText, { fontSize: 13, color: value === o.value ? '#fff' : colors.primary }]}>{o.label}</Text>
-          </Pressable>
+          <Chip key={o.value} label={o.label} active={value === o.value} onPress={() => onChange(o.value)} />
         ))}
       </View>
       {error ? <Text style={s.error}>{error}</Text> : null}
@@ -30,7 +22,7 @@ function Chips({ label, options, value, onChange, error }) {
 }
 
 const MODES = [
-  { value: 'dine_in', label: 'Makan di tempat' },
+  { value: 'dine_in', label: 'Makan di Tempat' },
   { value: 'takeaway', label: 'Bungkus' },
 ];
 
@@ -80,7 +72,7 @@ export default function MealScreen() {
       });
       setResult(r);
     } catch (err) {
-      setFormError(`Dine-N-Dash belum bisa dihubungi: ${err.message}`);
+      setFormError(`Rekomendasi belum bisa dimuat: ${err.message}`);
     } finally {
       setLoading(false);
     }
@@ -94,13 +86,13 @@ export default function MealScreen() {
         <Card>
           <Text style={s.muted}>Parkir di</Text>
           <Text style={s.h2}>{zoneName || 'Jl. Ganesha (ITB)'}</Text>
-          <Text style={s.muted}>Rekomendasi dihitung oleh Dine-N-Dash: waktu jalan, antre, makan, sampai tiba di kelas.</Text>
+          <Text style={s.muted}>Rekomendasi menghitung waktu jalan, antre, makan, sampai tiba di kelas.</Text>
         </Card>
 
         {locations.mock && (
-          <View style={{ backgroundColor: '#FEF3C7', borderRadius: 10, padding: 10 }}>
+          <View style={{ backgroundColor: colors.warningSoft, borderRadius: 12, padding: 12 }}>
             <Text style={[s.body, { color: colors.warning }]}>
-              Mode contoh: API Dine-N-Dash belum online, jadi hasil dihitung dari data contoh mereka.
+              Mode contoh: layanan rekomendasi belum online, jadi hasil dihitung dari data contoh.
             </Text>
           </View>
         )}
@@ -109,45 +101,45 @@ export default function MealScreen() {
         {locations.status === 'error' && (
           <View style={{ gap: 6 }}>
             <FormError message={`Daftar lokasi kampus gagal dimuat: ${locations.message}`} />
-            <Button title="Coba lagi" variant="outline" onPress={loadLocations} />
+            <Button title="Coba Lagi" variant="outline" onPress={loadLocations} />
           </View>
         )}
 
         {locations.status === 'ok' && (
           <>
             <FormError message={formError} />
-            <Chips label="Berangkat dari" options={locOptions} value={form.origin} onChange={set('origin')} error={errors.origin} />
-            <Chips label="Kelas di" options={locOptions} value={form.destination} onChange={set('destination')} error={errors.destination} />
+            <Chips label="Berangkat Dari" options={locOptions} value={form.origin} onChange={set('origin')} error={errors.origin} />
+            <Chips label="Kelas Di" options={locOptions} value={form.destination} onChange={set('destination')} error={errors.destination} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Field label="Siap berangkat" value={form.readyTime} onChangeText={set('readyTime')} placeholder="11:40" keyboardType="numbers-and-punctuation" error={errors.readyTime} />
+                <Field label="Siap Berangkat" value={form.readyTime} onChangeText={set('readyTime')} placeholder="11:40" keyboardType="numbers-and-punctuation" error={errors.readyTime} />
               </View>
               <View style={{ flex: 1 }}>
-                <Field label="Kelas mulai" value={form.classStart} onChangeText={set('classStart')} placeholder="12:30" keyboardType="numbers-and-punctuation" error={errors.classStart} />
+                <Field label="Kelas Mulai" value={form.classStart} onChangeText={set('classStart')} placeholder="12:30" keyboardType="numbers-and-punctuation" error={errors.classStart} />
               </View>
             </View>
-            <Field label="Mau tiba lebih awal (menit)" value={form.buffer} onChangeText={set('buffer')} keyboardType="number-pad" error={errors.buffer} />
-            <Chips label="Cara makan" options={MODES} value={form.mode} onChange={set('mode')} error={errors.mode} />
+            <Field label="Tiba Lebih Awal (Menit)" value={form.buffer} onChangeText={set('buffer')} keyboardType="number-pad" error={errors.buffer} />
+            <Chips label="Cara Makan" options={MODES} value={form.mode} onChange={set('mode')} error={errors.mode} />
             {form.mode === 'dine_in' && (
-              <Field label="Lama makan (menit)" value={form.duration} onChangeText={set('duration')} keyboardType="number-pad" error={errors.duration} />
+              <Field label="Lama Makan (Menit)" value={form.duration} onChangeText={set('duration')} keyboardType="number-pad" error={errors.duration} />
             )}
-            <Button title="Cari warung" onPress={submit} loading={loading} />
+            <Button title="Cari Warung" onPress={submit} loading={loading} />
           </>
         )}
 
         {result && (
           <View style={{ gap: 10, marginTop: 8 }}>
-            <Text style={s.h2}>{result.success ? `${result.recommendations.length} warung masih keburu` : 'Tidak ada warung yang keburu'}</Text>
+            <Text style={s.h2}>{result.success ? `${result.recommendations.length} Warung Masih Keburu` : 'Tidak Ada Warung yang Keburu'}</Text>
             {!result.success && <Empty text="Coba berangkat lebih awal, pilih bungkus, atau kurangi lama makan." />}
             {result.recommendations.map((r, i) => (
               <Card key={r.restaurant_id}>
                 <View style={s.row}>
                   <Text style={s.h2}>{r.restaurant_name}</Text>
-                  <Badge label={i === 0 ? 'Paling longgar' : `Sisa ${r.remaining_minutes} mnt`} tone={i === 0 ? 'success' : 'default'} />
+                  <Badge label={i === 0 ? 'Paling Longgar' : `Sisa ${r.remaining_minutes} Menit`} tone={i === 0 ? 'success' : 'default'} />
                 </View>
                 <Text style={s.body}>
-                  Jalan {r.travel_to_restaurant_minutes} mnt · Antre {r.waiting_minutes} mnt
-                  {r.meal_duration_minutes ? ` · Makan ${r.meal_duration_minutes} mnt` : ''} · Ke kelas {r.travel_to_class_minutes} mnt
+                  Jalan {r.travel_to_restaurant_minutes} menit, antre {r.waiting_minutes} menit
+                  {r.meal_duration_minutes ? `, makan ${r.meal_duration_minutes} menit` : ''}, ke kelas {r.travel_to_class_minutes} menit
                 </Text>
                 <Text style={s.muted}>
                   Tinggalkan warung paling lambat {r.departure_deadline}, sisa waktu {r.remaining_minutes} menit.
@@ -156,13 +148,13 @@ export default function MealScreen() {
             ))}
             {result.unavailable_reasons.length > 0 && (
               <Card>
-                <Text style={s.h2}>Tidak direkomendasikan</Text>
+                <Text style={s.h2}>Tidak Direkomendasikan</Text>
                 {result.unavailable_reasons.map((reason) => (
                   <Text key={reason} style={s.muted}>• {reason}</Text>
                 ))}
               </Card>
             )}
-            <Text style={[s.muted, { fontSize: 11 }]}>Sumber: Dine-N-Dash{result.mock ? ' (data contoh)' : ''}</Text>
+            {result.mock ? <Text style={[s.muted, { fontSize: 11 }]}>Dihitung dari data contoh.</Text> : null}
           </View>
         )}
       </ScrollView>

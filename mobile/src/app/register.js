@@ -39,7 +39,7 @@ export default function RegisterScreen() {
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <FormError message={formError} />
-        <Field label="Nama lengkap" value={form.name} onChangeText={set('name')} error={errors.name} />
+        <Field label="Nama Lengkap" value={form.name} onChangeText={set('name')} error={errors.name} />
         <Field
           label="Email"
           value={form.email}
@@ -48,10 +48,10 @@ export default function RegisterScreen() {
           keyboardType="email-address"
           error={errors.email}
         />
-        <Field label="Password (min. 8 karakter)" value={form.password} onChangeText={set('password')} secureTextEntry error={errors.password} />
-        <Field label="Ulangi password" value={form.confirm} onChangeText={set('confirm')} secureTextEntry error={errors.confirm} />
+        <Field label="Password (Min. 8 Karakter)" value={form.password} onChangeText={set('password')} secureTextEntry error={errors.password} />
+        <Field label="Ulangi Password" value={form.confirm} onChangeText={set('confirm')} secureTextEntry error={errors.confirm} />
         <Field
-          label="Plat nomor kendaraan (opsional)"
+          label="Plat Nomor Kendaraan (Opsional)"
           value={form.plateNumber}
           onChangeText={set('plateNumber')}
           autoCapitalize="characters"

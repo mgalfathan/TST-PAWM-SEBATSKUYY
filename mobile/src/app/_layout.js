@@ -1,26 +1,45 @@
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import {
+  useFonts,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { colors } from '../components/ui';
+import { colors, font } from '../components/ui';
+
+function Loading() {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg }}>
+      <ActivityIndicator size="large" color={colors.primary} />
+    </View>
+  );
+}
 
 function RootStack() {
   const { isSignedIn, loading } = useAuth();
-  if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
+  if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerBackTitle: 'Kembali' }}>
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.ink,
+        headerBackTitle: 'Kembali',
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.bg },
+        headerTitleStyle: { fontFamily: font.bold, fontSize: 16, color: colors.ink },
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
       {/* Layar setelah login */}
       <Stack.Protected guard={isSignedIn} redirectTo="/login">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="zone/[id]" options={{ title: 'Detail Zona' }} />
         <Stack.Screen name="reserve" options={{ title: 'Reservasi Slot' }} />
-        <Stack.Screen name="checkin" options={{ title: 'Check-in Parkir' }} />
+        <Stack.Screen name="checkin" options={{ title: 'Check-In Parkir' }} />
         <Stack.Screen name="meal" options={{ title: 'Parkir & Makan' }} />
       </Stack.Protected>
       {/* Layar sebelum login */}
@@ -33,6 +52,15 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  // Kalau font gagal dimuat, app tetap jalan dengan font bawaan.
+  if (!fontsLoaded && !fontError) return <Loading />;
   return (
     <AuthProvider>
       <StatusBar style="dark" />

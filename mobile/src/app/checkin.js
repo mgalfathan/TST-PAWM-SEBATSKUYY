@@ -11,7 +11,7 @@ export default function CheckinScreen() {
 
   async function checkin(plate) {
     const { session } = await ApiService.startSession(zoneId, plate);
-    Alert.alert('Sesi parkir dimulai', `Slot ${session.slotCode}, tarif ${rupiah(session.tariffPerHour)}/jam.`);
+    Alert.alert('Sesi Parkir Dimulai', `Slot ${session.slotCode}, tarif ${rupiah(session.tariffPerHour)}/jam.`);
     router.replace('/activity');
   }
 
@@ -19,7 +19,7 @@ export default function CheckinScreen() {
     <PlateForm
       zoneName={zoneName}
       intro="Kalau plat ini punya reservasi aktif di zona ini, slot reservasi yang dipakai."
-      submitLabel="Mulai sesi parkir"
+      submitLabel="Mulai Sesi Parkir"
       onSubmit={checkin}
     />
   );
