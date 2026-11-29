@@ -43,6 +43,12 @@ export default function ZoneDetailScreen() {
         <Text style={s.body}>
           {zone.freeSlots} dari {zone.totalSlots} slot kosong ({Math.round(zone.occupancyRate * 100)}% terisi)
         </Text>
+        {zone.address ? (
+          <Text style={s.muted}>
+            {zone.address}, Kec. {zone.district}
+            {zone.operatingHours ? ` · Buka ${zone.operatingHours}` : ''}
+          </Text>
+        ) : null}
       </Card>
       <Card>
         <Text style={s.h2}>Tarif dinamis</Text>
@@ -79,7 +85,10 @@ export default function ZoneDetailScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {zone.slots.map((slot) => (
           <View key={slot.id} style={[s.card, { width: '30%', alignItems: 'center', padding: 10 }]}>
-            <Text style={[s.body, { fontWeight: '600' }]}>{slot.code}</Text>
+            <Text style={[s.body, { fontWeight: '600' }]}>{slot.code.split('-').slice(1).join('-') || slot.code}</Text>
+            {slot.type && slot.type !== 'regular' ? (
+              <Text style={s.muted}>{slot.type === 'ev' ? 'EV charging' : 'Disabilitas'}</Text>
+            ) : null}
             <Badge label={slotLabel[slot.status]} tone={slotTone[slot.status]} />
           </View>
         ))}

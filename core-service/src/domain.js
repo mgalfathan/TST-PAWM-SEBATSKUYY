@@ -60,6 +60,10 @@ function zoneView(zone) {
   return {
     id: zone.id,
     name: zone.name,
+    address: zone.address,
+    district: zone.district,
+    kind: zone.kind,
+    operatingHours: zone.operatingHours,
     location: { lat: zone.lat, lng: zone.lng },
     ...zoneStats(zone.id),
     tariffPerHour: computeTariff(zone).perHour,

@@ -177,7 +177,7 @@ curl $BASE/zones -H "Authorization: Bearer $TOKEN"
 ```
 
 ```json
-{ "data": [ { "id": "Z-BRAGA", "name": "Jl. Braga", "totalSlots": 10, "freeSlots": 7, "occupancyRate": 0.3, "tariffPerHour": 4000 } ], "count": 4 }
+{ "data": [ { "id": "Z-BRAGA", "name": "Jl. Braga", "totalSlots": 10, "freeSlots": 7, "occupancyRate": 0.3, "tariffPerHour": 4000 } ], "count": 8 }
 ```
 
 Reservasi, check-in, check-out, bayar:
@@ -287,4 +287,5 @@ TST-PAWM-SEBATSKUYY/
 
 - Data disimpan di file JSON pada volume Docker. Cukup untuk demo, belum untuk beban tinggi.
 - Pembayaran masih simulasi. Di produksi diganti payment gateway melalui ACL yang sama.
-- Sensor dan ANPR disimulasikan lewat endpoint `PATCH /api/slots/:id/sensor`.
+- Sensor dan ANPR disimulasikan: setiap 5 menit service menggeser okupansi tiap zona mengikuti pola jam (kendaraan masuk membuat sesi, kendaraan keluar menyelesaikan sesi dan membayar). Bisa dimatikan dengan `SIMULATE_SENSORS=false`. Status slot juga bisa dikirim lewat `PATCH /api/slots/:id/sensor`.
+- Data awal: 8 zona di Bandung (Braga, Asia Afrika, Dago, Ganesha, Dipatiukur, Riau, Sultan Agung, Ciwalk) dengan 184 slot. Nama jalan dan koordinat asli, tarif dasar mengacu Perwal Bandung No. 66/2021 dan Kepwal 551/Kep.3132-Dishub/2022. Okupansi, plat nomor, dan riwayat transaksi adalah simulasi.

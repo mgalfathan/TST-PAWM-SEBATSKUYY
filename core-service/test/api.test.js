@@ -75,13 +75,29 @@ test('alur reservasi -> check-in -> check-out -> bayar', async () => {
 });
 
 test('sensor + penegakan', async () => {
-  assert.equal((await call('PATCH', '/slots/Z-ITB-01/sensor', { body: { occupied: true } })).status, 401);
-  const sensor = await call('PATCH', '/slots/Z-ITB-01/sensor', { headers: { 'X-Sensor-Key': 'test-sensor' }, body: { occupied: true, plateNumber: 'B 99 ZZ' } });
+  const itb = (await call('GET', '/zones/Z-ITB', { token: driver })).body;
+  const slotId = itb.slots.find((x) => x.status === 'free').id;
+  assert.equal((await call('PATCH', `/slots/${slotId}/sensor`, { body: { occupied: true } })).status, 401);
+  const sensor = await call('PATCH', `/slots/${slotId}/sensor`, { headers: { 'X-Sensor-Key': 'test-sensor' }, body: { occupied: true, plateNumber: 'B 99 ZZ' } });
   assert.equal(sensor.status, 200);
   const v = await call('GET', '/enforcement/violations', { token: officer });
-  assert.ok(v.body.data.some((x) => x.slotId === 'Z-ITB-01'));
-  const rec = await call('POST', '/enforcement/violations', { token: officer, body: { slotId: 'Z-ITB-01', action: 'teguran' } });
+  assert.ok(v.body.data.some((x) => x.slotId === slotId));
+  const rec = await call('POST', '/enforcement/violations', { token: officer, body: { slotId, action: 'teguran' } });
   assert.equal(rec.status, 201);
+});
+
+test('seed realistis + simulator menjaga konsistensi', async () => {
+  const db = require('../src/db');
+  const { tick } = require('../src/simulator');
+  const state = db.load();
+  assert.equal(state.zones.length, 8);
+  assert.ok(state.slots.length > 150);
+  assert.ok(state.sessions.some((s) => s.userId === 'U-1' && s.status === 'paid'));
+  for (let i = 0; i < 5; i++) tick(new Date(Date.now() + i * 5 * 60000));
+  const active = state.sessions.filter((s) => s.status === 'active');
+  // Tidak ada dua sesi aktif di slot yang sama, dan slot sesi aktif selalu terisi.
+  assert.equal(new Set(active.map((s) => s.slotId)).size, active.length);
+  for (const s of active) assert.equal(state.slots.find((x) => x.id === s.slotId).status, 'occupied');
 });
 
 test('tarif dinamis tetap dalam batas regulasi', async () => {

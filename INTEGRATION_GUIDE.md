@@ -47,11 +47,11 @@ Petugas Dishub bisa melihat slot yang terisi tanpa sesi aktif sebagai kandidat p
 | Ketersediaan parkir publik | Daftar zona, slot kosong, tarif, koordinat, filter jarak | **Titik integrasi utama.** Tanpa login, cocok untuk app transportasi, peta, pariwisata |
 | API key kelompok lain | Header `X-API-Key`, satu key per kelompok, bisa dicabut, pemakaian tercatat | Opsional di API publik. Dengan key, batas pemanggilan lebih longgar |
 | Dokumentasi | Swagger UI di `/api/docs`, spesifikasi di `/api/openapi.yaml` | Bisa langsung dicoba dari browser |
-| Zona dan slot | 4 zona contoh di Bandung, 45 slot | Data contoh, bukan data parkir sungguhan |
+| Zona dan slot | 8 zona di Bandung, 184 slot | Lokasi dan tarif dasar mengacu data asli, okupansi disimulasikan |
 | Tarif dinamis | Dihitung dari okupansi dan jam sibuk WIB | Tarif bisa berubah antar request |
 | Reservasi dan sesi | Pesan slot, check-in, check-out, hitung biaya | Butuh akun pengguna ParkirIn (JWT) |
 | Pembayaran | **Simulasi.** Selalu sukses, `gatewayRef` diawali `MOCK-` | Tidak ada uang sungguhan |
-| Sensor / ANPR | Disimulasikan lewat endpoint `PATCH` dengan API key | Kelompok IoT bisa mengirim status slot |
+| Sensor / ANPR | Disimulasikan tiap 5 menit di service, juga bisa lewat endpoint `PATCH` dengan API key | Kelompok IoT bisa mengirim status slot |
 | Penegakan | Daftar kandidat pelanggaran, catat tindakan | Khusus peran petugas/admin |
 | Akun | Registrasi, login, profil, kendaraan | JWT berlaku 12 jam, tidak ada refresh token dan logout |
 | Aplikasi mobile | React Native (Expo) dengan stack + tab | Memanggil API kelompok lain di layar "Info Kota" |
@@ -290,14 +290,18 @@ Zona tidak dikenal: 404 `ZONE_NOT_FOUND`.
 
 ### Data zona contoh
 
-| zoneId | Nama | Koordinat | Slot | Tarif dasar | Batas tarif |
-| --- | --- | --- | --- | --- | --- |
-| `Z-DAGO` | Jl. Ir. H. Juanda (Dago) | -6.8846, 107.6133 | 12 | Rp4.000 | Rp3.000–8.000 |
-| `Z-BRAGA` | Jl. Braga | -6.9175, 107.6097 | 10 | Rp5.000 | Rp3.000–10.000 |
-| `Z-ITB` | Jl. Ganesha (ITB) | -6.8932, 107.6106 | 8 | Rp3.000 | Rp2.000–6.000 |
-| `Z-CIWALK` | Gedung Parkir Cihampelas Walk | -6.8935, 107.6047 | 15 | Rp5.000 | Rp4.000–12.000 |
+| zoneId | Nama | Kecamatan | Koordinat | Jenis | Slot | Tarif dasar | Batas tarif |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `Z-BRAGA` | Jl. Braga | Sumur Bandung | -6.9175, 107.6093 | Tepi jalan | 24 | Rp5.000 | Rp4.000–10.000 |
+| `Z-ASIAAFRIKA` | Jl. Asia Afrika (Gedung Merdeka) | Sumur Bandung | -6.9211, 107.6094 | Tepi jalan | 18 | Rp5.000 | Rp4.000–10.000 |
+| `Z-DAGO` | Jl. Ir. H. Juanda (Dago) | Coblong | -6.8853, 107.6134 | Tepi jalan | 28 | Rp5.000 | Rp4.000–10.000 |
+| `Z-ITB` | Jl. Ganesha (ITB) | Coblong | -6.8933, 107.6105 | Tepi jalan | 16 | Rp4.000 | Rp3.000–8.000 |
+| `Z-DIPATIUKUR` | Jl. Dipatiukur (Unpad) | Coblong | -6.8908, 107.6172 | Tepi jalan | 20 | Rp4.000 | Rp3.000–8.000 |
+| `Z-RIAU` | Jl. L.L.R.E. Martadinata (Riau) | Bandung Wetan | -6.9036, 107.6176 | Tepi jalan | 24 | Rp5.000 | Rp4.000–10.000 |
+| `Z-SULTANAGUNG` | Jl. Sultan Agung | Bandung Wetan | -6.9062, 107.6147 | Tepi jalan | 14 | Rp5.000 | Rp4.000–10.000 |
+| `Z-CIWALK` | Gedung Parkir Cihampelas Walk | Coblong | -6.8936, 107.6053 | Gedung parkir | 40 | Rp5.000 | Rp4.000–7.000 |
 
-Ini data demonstrasi, bukan data parkir resmi.
+Nama jalan dan koordinat sesuai lokasi asli. Tarif dasar mengacu Perwal Bandung No. 66/2021 (tepi jalan: pusat kota Rp5.000, penyangga Rp4.000) dan Kepwal 551/Kep.3132-Dishub/2022 (gedung parkir Rp4.000–7.000). Jumlah slot, okupansi, dan plat nomor adalah simulasi. Okupansi bergerak tiap 5 menit mengikuti pola jam (kampus ramai pagi-siang, Braga dan Sultan Agung ramai malam, Ciwalk ramai akhir pekan).
 
 ## 7. Akun dan autentikasi
 
@@ -579,7 +583,7 @@ Pola yang disarankan: **adapter (Anti-Corruption Layer)**. Logika tarif, reserva
 | Tes | Hasil yang diharapkan |
 | --- | --- |
 | `GET /api/health` | 200, `"status":"ok"` |
-| `GET /api/public/availability` | 200, `version: "v1"`, 4 zona |
+| `GET /api/public/availability` | 200, `version: "v1"`, 8 zona |
 | `GET /api/public/availability?near=-6.8932,107.6106&radiusKm=1` | Zona terurut dari terdekat, ada `distanceKm` |
 | `GET /api/public/availability?near=abc` | 400 `BAD_QUERY` |
 | `GET /api/public/availability/Z-TIDAKADA` | 404 `ZONE_NOT_FOUND` |

@@ -77,6 +77,7 @@ app.use((err, _req, res, _next) => {
 
 if (require.main === module) {
   db.load();
+  if (config.simulateSensors) require('./simulator').start(config.simulateEveryMinutes);
   app.listen(config.port, () => console.log(`ParkirIn core-service jalan di port ${config.port}`));
 }
 

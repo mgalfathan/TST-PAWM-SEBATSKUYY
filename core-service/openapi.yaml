@@ -67,12 +67,12 @@ components:
       properties:
         zoneId: { type: string, example: Z-ITB }
         name: { type: string, example: Jl. Ganesha (ITB) }
-        lat: { type: number, example: -6.8932 }
-        lng: { type: number, example: 107.6106 }
-        totalSlots: { type: integer, example: 8 }
-        freeSlots: { type: integer, example: 5 }
-        occupancyRate: { type: number, example: 0.38 }
-        tariffPerHour: { type: integer, example: 2500 }
+        lat: { type: number, example: -6.8933 }
+        lng: { type: number, example: 107.6105 }
+        totalSlots: { type: integer, example: 16 }
+        freeSlots: { type: integer, example: 3 }
+        occupancyRate: { type: number, example: 0.81 }
+        tariffPerHour: { type: integer, example: 6000 }
         currency: { type: string, example: IDR }
         updatedAt: { type: string, format: date-time }
         distanceKm: { type: number, example: 0.65, description: Hanya ada kalau query `near` diisi }
@@ -94,6 +94,10 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
+        address: { type: string, example: Jl. Ganesha (depan Gerbang Utama ITB - Masjid Salman) }
+        district: { type: string, example: Coblong }
+        kind: { type: string, enum: [on_street, off_street] }
+        operatingHours: { type: string, example: 06.00-21.00 }
         location:
           type: object
           properties: { lat: { type: number }, lng: { type: number } }

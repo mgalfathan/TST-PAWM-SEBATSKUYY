@@ -8,6 +8,9 @@ const config = {
   reservationHoldMinutes: Number(process.env.RESERVATION_HOLD_MINUTES || 15),
   timezoneOffsetHours: 7, // WIB, dipakai untuk menentukan jam sibuk
   rateLimitPublic: Number(process.env.RATE_LIMIT_PUBLIC || 30), // per IP per menit, tanpa API key
+  // Simulasi sensor/ANPR: okupansi bergerak mengikuti jam. Matikan dengan SIMULATE_SENSORS=false.
+  simulateSensors: process.env.SIMULATE_SENSORS !== 'false',
+  simulateEveryMinutes: Number(process.env.SIMULATE_EVERY_MINUTES || 5),
   rateLimitWithKey: Number(process.env.RATE_LIMIT_WITH_KEY || 120), // per key per menit
 };
 

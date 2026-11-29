@@ -26,7 +26,7 @@ router.get('/zones/:zoneId', requireAuth, (req, res) => {
   const zone = findZone(req.params.zoneId);
   const slots = db.load().slots
     .filter((s) => s.zoneId === zone.id)
-    .map(({ id, code, status, updatedAt }) => ({ id, code, status, updatedAt }));
+    .map(({ id, code, group, type, status, updatedAt }) => ({ id, code, group, type, status, updatedAt }));
   res.json({ ...zoneView(zone), tariff: computeTariff(zone), slots });
 });
 
