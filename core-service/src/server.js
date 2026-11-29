@@ -4,6 +4,14 @@ const helmet = require('helmet');
 const config = require('./config');
 const db = require('./db');
 const { HttpError } = require('./errors');
+const { apiKeyGate, adminRouter } = require('./apiKeys');
+const fs = require('fs');
+const path = require('path');
+const YAML = require('yaml');
+const swaggerUi = require('swagger-ui-express');
+
+const openapiText = fs.readFileSync(path.join(__dirname, '..', 'openapi.yaml'), 'utf8');
+const openapiDoc = YAML.parse(openapiText);
 
 const app = express();
 app.set('trust proxy', true); // di belakang nginx + cloudflared
@@ -23,8 +31,9 @@ app.get(['/', '/api'], (_req, res) => {
     service: 'ParkirIn core-service',
     version: '1.0.0',
     status: 'online',
-    docs: 'https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY',
-    auth: 'POST /api/auth/login, lalu kirim header Authorization: Bearer <token>',
+    docs: '/api/docs (Swagger), /api/openapi.yaml',
+    repo: 'https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY',
+    auth: 'Pengguna: POST /api/auth/login lalu header Authorization: Bearer <token>. Kelompok lain: header X-API-Key (opsional di /api/public, batas lebih longgar)',
     demoAccount: { email: 'driver@parkirin.id', password: 'parkirin123' },
     endpoints: {
       health: 'GET /api/health',
@@ -46,7 +55,10 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/public', require('./routes/public'));
+app.get('/api/openapi.yaml', (_req, res) => res.type('text/yaml').send(openapiText));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiDoc, { customSiteTitle: 'ParkirIn API Docs' }));
+app.use('/api/public', apiKeyGate, require('./routes/public'));
+app.use('/api/admin', adminRouter);
 app.use('/api', require('./routes/zones'));
 app.use('/api/enforcement', require('./routes/enforcement'));
 app.use('/api', require('./routes/parking'));

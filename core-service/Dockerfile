@@ -7,6 +7,7 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
+COPY openapi.yaml ./
 COPY src ./src
 
 # Data JSON disimpan di volume /data

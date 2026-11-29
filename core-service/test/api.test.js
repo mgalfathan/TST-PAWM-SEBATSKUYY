@@ -91,3 +91,44 @@ test('tarif dinamis tetap dalam batas regulasi', async () => {
     assert.ok(t.perHour >= t.bounds.min && t.perHour <= t.bounds.max);
   }
 });
+
+test('API key: tanpa key boleh, key salah 401, key valid tercatat', async () => {
+  const admin = (await call('POST', '/auth/login', { body: { email: 'admin@parkirin.id', password: 'parkirin123' } })).body.token;
+  assert.equal((await call('POST', '/admin/api-keys', { token: driver, body: { group: 'fah' } })).status, 403);
+  const created = await call('POST', '/admin/api-keys', { token: admin, body: { group: 'fah', contact: 'issue github' } });
+  assert.equal(created.status, 201);
+  assert.match(created.body.apiKey, /^pk_[0-9a-f]{32}$/);
+  assert.equal((await call('POST', '/admin/api-keys', { token: admin, body: { group: 'fah' } })).status, 409);
+
+  assert.equal((await call('GET', '/public/availability', { headers: { 'X-API-Key': 'pk_salah' } })).status, 401);
+  const ok = await call('GET', '/public/availability', { headers: { 'X-API-Key': created.body.apiKey } });
+  assert.equal(ok.status, 200);
+  const list = await call('GET', '/admin/api-keys', { token: admin });
+  const fah = list.body.data.find((k) => k.group === 'fah');
+  assert.equal(fah.usage.total, 1);
+  assert.equal(JSON.stringify(list.body).includes(created.body.apiKey), false);
+
+  const revoked = await call('POST', `/admin/api-keys/${fah.id}/revoke`, { token: admin });
+  assert.ok(revoked.body.revokedAt);
+  assert.equal((await call('GET', '/public/availability', { headers: { 'X-API-Key': created.body.apiKey } })).status, 401);
+});
+
+test('rate limit publik tanpa key: 429 + Retry-After', async () => {
+  let last;
+  for (let i = 0; i < 40; i++) {
+    last = await fetch(`${base}/public/availability/Z-ITB`, { headers: { 'X-Real-IP': '203.0.113.9' } });
+    if (last.status === 429) break;
+  }
+  assert.equal(last.status, 429);
+  assert.ok(Number(last.headers.get('retry-after')) > 0);
+  assert.equal((await last.json()).error.code, 'RATE_LIMITED');
+});
+
+test('Swagger UI dan openapi.yaml tersedia', async () => {
+  const docs = await fetch(`${base}/docs/`);
+  assert.equal(docs.status, 200);
+  assert.match(await docs.text(), /swagger-ui/i);
+  const spec = await fetch(`${base}/openapi.yaml`);
+  assert.equal(spec.status, 200);
+  assert.match(await spec.text(), /openapi: 3\.0\.3/);
+});

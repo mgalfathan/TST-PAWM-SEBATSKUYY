@@ -8,8 +8,8 @@ ParkirIn adalah layanan parkir pintar kota (topik Smart City). Repositori ini be
 | --- | --- |
 | Kelompok | Sebatskuy |
 | Anggota | Muhammad Ghiffary Alfathan (18224084), Muhammad Arkan Dhaifullah (18224116) |
-| URL publik | `https://sebatskuy.site` |
-| Base URL API | `https://sebatskuy.site/api` |
+| URL publik | `https://sebatskuy.stei.site` (domain kelas K02) dan `https://sebatskuy.site` (cadangan) |
+| Base URL API | `https://sebatskuy.stei.site/api` |
 | Repositori | [github.com/mgalfathan/TST-PAWM-SEBATSKUYY](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY) |
 
 ## 1. Arsitektur
@@ -70,7 +70,7 @@ Aturan domain utama:
 | --- | --- | --- |
 | driver | `driver@parkirin.id` / `parkirin123` | Zona, tarif, reservasi, sesi, pembayaran milik sendiri |
 | officer | `petugas@parkirin.id` / `parkirin123` | Semua akses driver + penegakan + update sensor |
-| admin | `admin@parkirin.id` / `parkirin123` | Semua akses + atur batas tarif zona |
+| admin | `admin@parkirin.id`, password diatur lewat `ADMIN_PASSWORD` di `.env` (tidak dibagikan) | Semua akses + atur tarif + terbitkan API key |
 | sensor | header `X-Sensor-Key` | Hanya `PATCH /api/slots/:id/sensor` |
 
 Registrasi publik selalu mendapat peran `driver`. Data milik pengguna lain ditolak dengan `403`.
@@ -79,6 +79,26 @@ Registrasi publik selalu mendapat peran `driver`. Data milik pengguna lain ditol
 
 Endpoint `/api/public/*` terbuka tanpa login. Formatnya versi `v1` dan dijaga stabil (Open Host Service + Published Language).
 
+| Pemanggil | Header | Batas |
+| --- | --- | --- |
+| Tanpa key (per IP) | — | 30 request/menit |
+| Dengan API key (per kelompok) | `X-API-Key: pk_...` | 120 request/menit |
+
+Key salah atau dicabut: `401 INVALID_API_KEY`. Melewati batas: `429 RATE_LIMITED` dengan header `Retry-After`.
+
+Menerbitkan key untuk kelompok lain (admin):
+
+```bash
+TOKEN=$(curl -s -X POST $BASE/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"admin@parkirin.id","password":"<ADMIN_PASSWORD>"}' | jq -r .token)
+curl -X POST $BASE/admin/api-keys -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"group":"fah","contact":"WA ketua kelompok"}'
+```
+
+Nilai `apiKey` di respons hanya tampil sekali. `GET /api/admin/api-keys` menampilkan daftar key dan jumlah pemanggilan per kelompok. `POST /api/admin/api-keys/:id/revoke` mencabut key.
+
+Dokumentasi interaktif: **`/api/docs`** (Swagger UI), spesifikasi di `/api/openapi.yaml`.
+
 ## 3. Daftar endpoint
 
 Semua endpoint diawali base URL `https://sebatskuy.site`.
@@ -86,6 +106,8 @@ Semua endpoint diawali base URL `https://sebatskuy.site`.
 | Method | Endpoint | Auth | Keterangan |
 | --- | --- | --- | --- |
 | GET | `/api/health` | Publik | Status service |
+| GET | `/api/docs` | Publik | Swagger UI |
+| GET | `/api/openapi.yaml` | Publik | Spesifikasi OpenAPI 3.0 |
 | GET | `/api/public/availability` | Publik | Ketersediaan semua zona. Query opsional `near=lat,lng` dan `radiusKm` |
 | GET | `/api/public/availability/:zoneId` | Publik | Ketersediaan satu zona |
 | POST | `/api/auth/register` | Publik | Daftar akun pengendara |
@@ -108,6 +130,9 @@ Semua endpoint diawali base URL `https://sebatskuy.site`.
 | GET | `/api/enforcement/violations` | officer, admin | Daftar kandidat pelanggaran |
 | POST | `/api/enforcement/violations` | officer, admin | Catat tindakan (`teguran`, `tilang`, `derek`) |
 | GET | `/api/enforcement/records` | officer, admin | Riwayat tindakan |
+| GET | `/api/admin/api-keys` | admin | Daftar API key + statistik pemakaian |
+| POST | `/api/admin/api-keys` | admin | Terbitkan API key untuk satu kelompok |
+| POST | `/api/admin/api-keys/:id/revoke` | admin | Cabut API key |
 
 Format error selalu sama:
 
@@ -123,7 +148,7 @@ Format error selalu sama:
 | 404 | Data atau route tidak ditemukan |
 | 409 | Konflik, misalnya zona penuh atau reservasi ganda |
 | 422 | Validasi field gagal |
-| 429 | Terlalu banyak request (rate limit gateway) |
+| 429 | Terlalu banyak request (`RATE_LIMITED`, lihat header `Retry-After`) |
 
 ## 4. Contoh request
 
@@ -239,7 +264,7 @@ Perintah berguna:
 ```bash
 cd core-service
 npm install
-npm test         # 5 tes end-to-end
+npm test         # 8 tes end-to-end
 npm run dev      # http://localhost:3000
 ```
 

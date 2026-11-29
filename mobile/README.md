@@ -9,17 +9,27 @@ Aplikasi React Native (Expo SDK 58, Expo Router) untuk ParkirIn.
 | Login | Stack | Form email dan password dengan validasi |
 | Daftar | Stack | Form registrasi dengan validasi (nama, email, password, konfirmasi, plat) |
 | Cari Parkir | Tab | Daftar zona, slot kosong, tarif, filter zona kosong |
-| Detail Zona | Stack | Tarif dinamis, status tiap slot, tombol reservasi dan check-in |
+| Detail Zona | Stack | Tarif dinamis, status tiap slot, kondisi udara (JamHijau), tombol reservasi, check-in, dan Parkir & Makan |
 | Reservasi | Stack | Form plat nomor dengan validasi |
 | Check-in | Stack | Form plat nomor dengan validasi |
 | Aktivitas | Tab | Sesi dan reservasi, akhiri parkir, bayar, batalkan |
-| Info Kota | Tab | Data parkir publik ParkirIn + API 2 kelompok lain |
+| Parkir & Makan | Stack | Form jadwal kelas dengan validasi, rekomendasi warung dari Dine-N-Dash |
+| Info Kota | Tab | Parkir terdekat ITB (ParkirIn), kualitas udara (JamHijau), status Dine-N-Dash |
 | Profil | Tab | Data akun, tambah kendaraan, keluar |
 
 Semua panggilan HTTP ada di `src/services/ApiService.js`:
 
 - Microservice sendiri: auth, zona, tarif, reservasi, sesi, pembayaran.
-- API kelompok lain: `getPartner('partner1')` dan `getPartner('partner2')`, URL diatur di `.env`.
+- JamHijau (kelompok fah): `getAirRisk(lat, lon, profile)`, adapter di `src/services/jamhijau.js`.
+- Dine-N-Dash: `getCampusLocations()` dan `planMeal(input)`, adapter di `src/services/dinendash.js`. Selama URL kosong, app memakai mock sesuai kontrak mereka.
+
+Semua panggilan memakai timeout 10 detik. Data kelompok lain di-cache, dan kalau API mereka mati app menampilkan data terakhir atau pesan yang jelas.
+
+## Testing
+
+```bash
+npm test     # 33 unit test Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati
+```
 
 ## Menjalankan
 

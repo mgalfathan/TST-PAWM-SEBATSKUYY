@@ -4,6 +4,10 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-rou
 import ApiService from '../../services/ApiService';
 import { rupiah } from '../../services/validators';
 import { Badge, Button, Card, FormError, colors, s } from '../../components/ui';
+import AirQualityCard from '../../components/AirQualityCard';
+
+// Zona yang bersebelahan dengan kampus ITB, tempat fitur Parkir & Makan (Dine-N-Dash) berlaku.
+const CAMPUS_ZONES = ['Z-ITB'];
 
 const slotTone = { free: 'success', reserved: 'warning', occupied: 'danger' };
 const slotLabel = { free: 'Kosong', reserved: 'Dipesan', occupied: 'Terisi' };
@@ -48,6 +52,17 @@ export default function ZoneDetailScreen() {
           {t.peakHour ? ' (jam sibuk)' : ''}. Batas regulasi {rupiah(t.bounds.min)} sampai {rupiah(t.bounds.max)}.
         </Text>
       </Card>
+      <AirQualityCard lat={zone.location.lat} lng={zone.location.lng} />
+      {CAMPUS_ZONES.includes(zone.id) && (
+        <Card>
+          <View style={s.row}>
+            <Text style={s.h2}>Parkir & Makan</Text>
+            <Badge label="Dine-N-Dash" tone="muted" />
+          </View>
+          <Text style={s.muted}>Parkir di sini sebelum kuliah? Cari warung yang masih keburu sebelum kelas mulai.</Text>
+          <Button title="Cari warung sebelum kelas" variant="outline" onPress={() => router.push({ pathname: '/meal', params: { zoneName: zone.name } })} />
+        </Card>
+      )}
       <View style={{ gap: 8 }}>
         <Button
           title="Reservasi slot (tahan 15 menit)"

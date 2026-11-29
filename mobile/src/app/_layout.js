@@ -21,6 +21,7 @@ function RootStack() {
         <Stack.Screen name="zone/[id]" options={{ title: 'Detail Zona' }} />
         <Stack.Screen name="reserve" options={{ title: 'Reservasi Slot' }} />
         <Stack.Screen name="checkin" options={{ title: 'Check-in Parkir' }} />
+        <Stack.Screen name="meal" options={{ title: 'Parkir & Makan' }} />
       </Stack.Protected>
       {/* Layar sebelum login */}
       <Stack.Protected guard={!isSignedIn} redirectTo="/">

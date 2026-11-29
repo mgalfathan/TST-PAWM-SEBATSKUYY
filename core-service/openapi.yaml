@@ -1,0 +1,503 @@
+openapi: 3.0.3
+info:
+  title: ParkirIn API (Kelompok Sebatskuy, K02)
+  version: 1.1.0
+  description: |
+    API parkir pintar kota: ketersediaan slot, tarif dinamis, reservasi, sesi parkir, dan pembayaran (simulasi).
+
+    **Untuk kelompok lain:** pakai `GET /public/availability`. Bisa tanpa key (30 request/menit per IP)
+    atau dengan header `X-API-Key` (120 request/menit per key). Minta key ke kontak kelompok Sebatskuy.
+
+    **Untuk pengguna aplikasi:** login di `POST /auth/login`, lalu kirim `Authorization: Bearer <token>`.
+    Akun uji: `driver@parkirin.id` / `parkirin123`.
+  contact:
+    name: Kelompok Sebatskuy
+    url: https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY
+servers:
+  - url: https://sebatskuy.stei.site/api
+    description: Domain kelas (K02)
+  - url: https://sebatskuy.site/api
+    description: Domain cadangan
+tags:
+  - name: Publik
+    description: Open Host Service untuk kelompok lain
+  - name: Akun
+  - name: Zona
+  - name: Reservasi
+  - name: Sesi
+  - name: Penegakan
+  - name: Admin
+  - name: Sistem
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ZoneId:
+      name: zoneId
+      in: path
+      required: true
+      schema: { type: string, example: Z-BRAGA }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string, example: Input tidak valid. }
+            details:
+              type: object
+              additionalProperties: { type: string }
+              example: { plateNumber: 'format plat contoh: D 1234 ABC' }
+    PublicZone:
+      type: object
+      properties:
+        zoneId: { type: string, example: Z-ITB }
+        name: { type: string, example: Jl. Ganesha (ITB) }
+        lat: { type: number, example: -6.8932 }
+        lng: { type: number, example: 107.6106 }
+        totalSlots: { type: integer, example: 8 }
+        freeSlots: { type: integer, example: 5 }
+        occupancyRate: { type: number, example: 0.38 }
+        tariffPerHour: { type: integer, example: 2500 }
+        currency: { type: string, example: IDR }
+        updatedAt: { type: string, format: date-time }
+        distanceKm: { type: number, example: 0.65, description: Hanya ada kalau query `near` diisi }
+    User:
+      type: object
+      properties:
+        id: { type: string, example: U-1 }
+        name: { type: string, example: Pengendara Demo }
+        email: { type: string, example: driver@parkirin.id }
+        role: { type: string, enum: [driver, officer, admin] }
+        vehicles: { type: array, items: { type: string }, example: [D 1234 ABC] }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+    Zone:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        location:
+          type: object
+          properties: { lat: { type: number }, lng: { type: number } }
+        totalSlots: { type: integer }
+        freeSlots: { type: integer }
+        occupancyRate: { type: number }
+        tariffPerHour: { type: integer }
+    Tariff:
+      type: object
+      properties:
+        zoneId: { type: string }
+        baseTariff: { type: integer }
+        multiplier: { type: number }
+        peakHour: { type: boolean }
+        occupancyRate: { type: number }
+        perHour: { type: integer }
+        bounds:
+          type: object
+          properties: { min: { type: integer }, max: { type: integer } }
+        currency: { type: string }
+    PlateRequest:
+      type: object
+      required: [zoneId, plateNumber]
+      properties:
+        zoneId: { type: string, example: Z-BRAGA }
+        plateNumber: { type: string, example: D 1234 ABC }
+    Reservation:
+      type: object
+      properties:
+        id: { type: string, example: R-0001 }
+        userId: { type: string }
+        zoneId: { type: string }
+        slotId: { type: string }
+        slotCode: { type: string }
+        plateNumber: { type: string }
+        tariffPerHour: { type: integer }
+        status: { type: string, enum: [active, used, cancelled, expired] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    Session:
+      type: object
+      properties:
+        id: { type: string, example: S-0001 }
+        userId: { type: string }
+        zoneId: { type: string }
+        slotId: { type: string }
+        slotCode: { type: string }
+        plateNumber: { type: string }
+        reservationId: { type: string, nullable: true }
+        tariffPerHour: { type: integer }
+        status: { type: string, enum: [active, ended, paid] }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time, nullable: true }
+        durationMinutes: { type: integer, nullable: true }
+        amount: { type: integer, nullable: true }
+  responses:
+    BadRequest: { description: Input tidak valid, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Belum login, token salah, atau API key salah, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Peran tidak diizinkan atau bukan pemilik data, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Data tidak ditemukan, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Konflik state (zona penuh, reservasi ganda, dll.), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    RateLimited:
+      description: Terlalu banyak permintaan
+      headers:
+        Retry-After: { schema: { type: integer }, description: Detik sampai boleh mencoba lagi }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+paths:
+  /health:
+    get:
+      tags: [Sistem]
+      summary: Cek status service
+      responses:
+        '200': { description: Service hidup }
+  /public/availability:
+    get:
+      tags: [Publik]
+      summary: Ketersediaan parkir semua zona (bisa difilter jarak)
+      description: API key opsional. Tanpa key dibatasi 30 request/menit per IP, dengan key 120 request/menit.
+      security: [{}, { ApiKey: [] }]
+      parameters:
+        - { name: near, in: query, schema: { type: string, example: '-6.8932,107.6106' }, description: Titik acuan lat,lng }
+        - { name: radiusKm, in: query, schema: { type: number, default: 2 } }
+      responses:
+        '200':
+          description: Daftar zona
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: string, example: v1 }
+                  source: { type: string, example: ParkirIn }
+                  data: { type: array, items: { $ref: '#/components/schemas/PublicZone' } }
+                  count: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/availability/{zoneId}:
+    get:
+      tags: [Publik]
+      summary: Ketersediaan satu zona
+      security: [{}, { ApiKey: [] }]
+      parameters: [{ $ref: '#/components/parameters/ZoneId' }]
+      responses:
+        '200':
+          description: Data zona
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: string }
+                  source: { type: string }
+                  data: { $ref: '#/components/schemas/PublicZone' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/register:
+    post:
+      tags: [Akun]
+      summary: Daftar akun pengendara
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 3, maxLength: 60 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 64 }
+                plateNumber: { type: string, example: D 1234 ABC }
+      responses:
+        '201': { description: Terdaftar, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/BadRequest' }
+  /auth/login:
+    post:
+      tags: [Akun]
+      summary: Login, mendapat JWT (berlaku 12 jam)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: driver@parkirin.id }
+                password: { type: string, example: parkirin123 }
+      responses:
+        '200': { description: Berhasil, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Akun]
+      summary: Profil pengguna
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Profil, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me/vehicles:
+    post:
+      tags: [Akun]
+      summary: Tambah plat nomor kendaraan
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [plateNumber], properties: { plateNumber: { type: string } } }
+      responses:
+        '201': { description: Profil terbaru }
+        '422': { $ref: '#/components/responses/BadRequest' }
+  /zones:
+    get:
+      tags: [Zona]
+      summary: Daftar zona
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: available, in: query, schema: { type: boolean }, description: true = hanya zona yang masih punya slot kosong }
+      responses:
+        '200':
+          description: Daftar zona
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Zone' } }
+                  count: { type: integer }
+  /zones/{zoneId}:
+    get:
+      tags: [Zona]
+      summary: Detail zona, tarif, dan status tiap slot
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ZoneId' }]
+      responses:
+        '200': { description: Detail zona }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /zones/{zoneId}/tariff:
+    get:
+      tags: [Zona]
+      summary: Rincian tarif dinamis
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ZoneId' }]
+      responses:
+        '200': { description: Tarif, content: { application/json: { schema: { $ref: '#/components/schemas/Tariff' } } } }
+    put:
+      tags: [Admin]
+      summary: Ubah tarif dasar dan batas tarif (admin)
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ZoneId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                baseTariff: { type: integer }
+                minTariff: { type: integer }
+                maxTariff: { type: integer }
+      responses:
+        '200': { description: Tarif terbaru }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /slots/{slotId}/sensor:
+    patch:
+      tags: [Zona]
+      summary: Update status slot dari sensor / ANPR
+      description: Pakai header `X-Sensor-Key`, atau Bearer token peran officer/admin.
+      parameters:
+        - { name: slotId, in: path, required: true, schema: { type: string, example: Z-ITB-01 } }
+        - { name: X-Sensor-Key, in: header, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [occupied]
+              properties:
+                occupied: { type: boolean }
+                plateNumber: { type: string }
+      responses:
+        '200': { description: Event OkupansiSlotBerubah }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /reservations:
+    post:
+      tags: [Reservasi]
+      summary: Pesan slot (ditahan 15 menit, tarif dikunci)
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlateRequest' } } }
+      responses:
+        '201':
+          description: Event ReservasiDibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event: { type: string, example: ReservasiDibuat }
+                  reservation: { $ref: '#/components/schemas/Reservation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/BadRequest' }
+  /reservations/me:
+    get:
+      tags: [Reservasi]
+      summary: Riwayat reservasi
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Daftar reservasi }
+  /reservations/{id}/cancel:
+    post:
+      tags: [Reservasi]
+      summary: Batalkan reservasi aktif
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Reservasi dibatalkan }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /sessions:
+    post:
+      tags: [Sesi]
+      summary: Check-in, mulai sesi parkir
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlateRequest' } } }
+      responses:
+        '201':
+          description: Event SesiDimulai
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event: { type: string }
+                  session: { $ref: '#/components/schemas/Session' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /sessions/me:
+    get:
+      tags: [Sesi]
+      summary: Riwayat sesi
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Daftar sesi }
+  /sessions/{id}:
+    get:
+      tags: [Sesi]
+      summary: Detail sesi
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Sesi, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /sessions/{id}/end:
+    post:
+      tags: [Sesi]
+      summary: Check-out, hitung biaya
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Event SesiSelesai }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /sessions/{id}/pay:
+    post:
+      tags: [Sesi]
+      summary: Bayar sesi (simulasi)
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [method], properties: { method: { type: string, enum: [qris, ewallet] } } }
+      responses:
+        '201': { description: Pembayaran sukses }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /enforcement/violations:
+    get:
+      tags: [Penegakan]
+      summary: Kandidat pelanggaran (slot terisi tanpa sesi aktif)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: zoneId, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Daftar kandidat }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Penegakan]
+      summary: Catat tindakan petugas
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotId, action]
+              properties:
+                slotId: { type: string }
+                action: { type: string, enum: [teguran, tilang, derek] }
+                note: { type: string, maxLength: 200 }
+      responses:
+        '201': { description: Event PelanggaranTercatat }
+  /enforcement/records:
+    get:
+      tags: [Penegakan]
+      summary: Riwayat tindakan
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Daftar tindakan }
+  /admin/api-keys:
+    get:
+      tags: [Admin]
+      summary: Daftar API key kelompok lain + statistik pemakaian
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Daftar key (tanpa nilai key asli) }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Terbitkan API key untuk satu kelompok (nilai key hanya tampil sekali)
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [group]
+              properties:
+                group: { type: string, example: fah }
+                contact: { type: string }
+      responses:
+        '201': { description: Key baru }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/api-keys/{id}/revoke:
+    post:
+      tags: [Admin]
+      summary: Cabut API key
+      security: [{ BearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Key dicabut }

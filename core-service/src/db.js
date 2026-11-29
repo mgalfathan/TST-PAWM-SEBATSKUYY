@@ -58,7 +58,28 @@ function load() {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(state, null, 2));
   }
+  migrate(state);
   return state;
+}
+
+// Tambah field baru ke data lama (data di STB dibuat sebelum fitur API key ada).
+function migrate(s) {
+  let changed = false;
+  if (!Array.isArray(s.apiKeys)) { s.apiKeys = []; changed = true; }
+  if (!s.apiUsage || typeof s.apiUsage !== 'object') { s.apiUsage = {}; changed = true; }
+  if (s.counters && s.counters.apiKey === undefined) { s.counters.apiKey = 0; changed = true; }
+  // Password admin bisa diganti lewat .env supaya akun admin tidak memakai password demo.
+  if (process.env.ADMIN_PASSWORD && !process.env.ADMIN_PASSWORD.startsWith('ganti-')) {
+    const admin = s.users.find((u) => u.role === 'admin');
+    if (admin && !bcrypt.compareSync(process.env.ADMIN_PASSWORD, admin.passwordHash)) {
+      admin.passwordHash = bcrypt.hashSync(process.env.ADMIN_PASSWORD, 10);
+      changed = true;
+    }
+  }
+  if (changed) {
+    const file = path.resolve(config.dataFile);
+    fs.writeFileSync(file, JSON.stringify(s, null, 2));
+  }
 }
 
 // Tulis ke file dengan sedikit debounce, lewat file sementara supaya tidak korup.

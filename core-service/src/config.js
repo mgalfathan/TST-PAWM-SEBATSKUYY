@@ -7,6 +7,8 @@ const config = {
   dataFile: process.env.DATA_FILE || './data/db.json',
   reservationHoldMinutes: Number(process.env.RESERVATION_HOLD_MINUTES || 15),
   timezoneOffsetHours: 7, // WIB, dipakai untuk menentukan jam sibuk
+  rateLimitPublic: Number(process.env.RATE_LIMIT_PUBLIC || 30), // per IP per menit, tanpa API key
+  rateLimitWithKey: Number(process.env.RATE_LIMIT_WITH_KEY || 120), // per key per menit
 };
 
 if (process.env.NODE_ENV === 'production' && config.jwtSecret.startsWith('dev-only')) {
