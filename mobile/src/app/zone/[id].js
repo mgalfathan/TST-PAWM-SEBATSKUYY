@@ -4,9 +4,11 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import ApiService from '../../services/ApiService';
+import { slotLabel } from '../../services/format';
 import { rupiah } from '../../services/validators';
 import AirQualityCard from '../../components/AirQualityCard';
-import { Bar, Button, Card, FormError, InfoRow, colors, font, occupancyColor, s } from '../../components/ui';
+import NearbyFoodCard from '../../components/NearbyFoodCard';
+import { Bar, Button, Card, FormError, InfoRow, SectionTitle, colors, font, occupancyColor, s } from '../../components/ui';
 
 // Fitur Parkir & Makan memakai data gedung kampus ITB, jadi hanya tampil di zona Ganesha.
 const MEAL_ZONES = ['Z-ITB'];
@@ -17,7 +19,7 @@ const slotStyle = {
   occupied: { bg: colors.borderStrong, border: colors.borderStrong, fg: colors.subtle, label: 'Terisi' },
 };
 const groupName = (g, kind) => (kind === 'off_street' ? `Lantai ${g}` : `Sisi ${g}`);
-const shortCode = (code) => code.split('-').slice(1).join('-') || code;
+const shortCode = slotLabel;
 const decimal = (n) => String(n).replace('.', ',');
 
 function Legend() {
@@ -129,13 +131,15 @@ export default function ZoneDetailScreen() {
           )}
         </Card>
 
-        <AirQualityCard lat={zone.location.lat} lng={zone.location.lng} />
+        <SectionTitle title="Sekitar Zona" />
+        <AirQualityCard lat={zone.location.lat} lng={zone.location.lng} placeLabel={`sekitar ${zone.name}`} />
+        <NearbyFoodCard lat={zone.location.lat} lng={zone.location.lng} />
 
         {MEAL_ZONES.includes(zone.id) && (
           <InfoRow
             icon="restaurant-outline"
             title="Parkir & Makan"
-            subtitle="Warung yang masih keburu sebelum kelas"
+            subtitle="Cari tempat makan yang masih keburu sebelum kelas"
             onPress={() => router.push({ pathname: '/meal', params: { zoneName: zone.name } })}
           />
         )}

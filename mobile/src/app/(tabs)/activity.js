@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import ApiService from '../../services/ApiService';
 import { rupiah } from '../../services/validators';
-import { clockDuration, dateLabel, estimateCost, humanMinutes, monthLabel, timeOf, useNow } from '../../services/format';
+import { clockDuration, dateLabel, estimateCost, humanMinutes, monthLabel, slotLabel, timeOf, useNow } from '../../services/format';
 import PaySheet from '../../components/PaySheet';
 import { Badge, Bar, Button, Card, Empty, FormError, Segmented, Stat, colors, font, s } from '../../components/ui';
 
@@ -28,7 +28,8 @@ function ActiveSession({ session, zoneName, busy, onEnd }) {
         <Text style={s.muted}>{session.plateNumber}</Text>
       </View>
       <View>
-        <Text style={s.h2}>{zoneName}, slot {session.slotCode}</Text>
+        <Text style={s.h2}>{zoneName}</Text>
+        <Text style={s.bodyStrong}>Slot {slotLabel(session.slotCode)}</Text>
         <Text style={s.muted}>Mulai {timeOf(session.startedAt)}, tarif terkunci {rupiah(session.tariffPerHour)}/jam</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -55,13 +56,14 @@ function ActiveReservation({ reservation, zoneName, busy, onCancel, onArrive }) 
         <Text style={s.muted}>{reservation.plateNumber}</Text>
       </View>
       <View>
-        <Text style={s.h2}>{zoneName}, slot {reservation.slotCode}</Text>
+        <Text style={s.h2}>{zoneName}</Text>
+        <Text style={s.bodyStrong}>Slot {slotLabel(reservation.slotCode)}</Text>
         <Text style={s.muted}>Ditahan sampai {timeOf(reservation.expiresAt)}, {rupiah(reservation.tariffPerHour)}/jam</Text>
       </View>
       <Bar value={left / HOLD_MS} color={colors.warning} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button title="Batalkan" variant="danger" style={{ flex: 1 }} onPress={onCancel} />
-        <Button title="Saya Sudah Sampai" style={{ flex: 1 }} loading={busy} onPress={onArrive} />
+        <Button title="Sudah Sampai" style={{ flex: 1 }} loading={busy} onPress={onArrive} />
       </View>
     </Card>
   );
@@ -78,7 +80,7 @@ function HistoryItem({ item, zoneName, onPay }) {
           <Text style={s.muted}>
             {isSession
               ? `${timeOf(item.startedAt)} – ${item.endedAt ? timeOf(item.endedAt) : '-'}, ${humanMinutes(item.durationMinutes || 0)}, ${item.plateNumber}`
-              : `Reservasi ${timeOf(item.createdAt)}, slot ${item.slotCode}, ${item.plateNumber}`}
+              : `Reservasi ${timeOf(item.createdAt)}, slot ${slotLabel(item.slotCode)}, ${item.plateNumber}`}
           </Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -148,7 +150,7 @@ export default function ActivityScreen() {
   };
 
   const cancel = (r) =>
-    Alert.alert('Batalkan reservasi?', `Slot ${r.slotCode} akan dilepas untuk pengendara lain.`, [
+    Alert.alert('Batalkan reservasi?', `Slot ${slotLabel(r.slotCode)} akan dilepas untuk pengendara lain.`, [
       { text: 'Tidak', style: 'cancel' },
       { text: 'Batalkan', style: 'destructive', onPress: () => run(r.id, () => ApiService.cancelReservation(r.id)) },
     ]);
@@ -210,8 +212,8 @@ export default function ActivityScreen() {
                 onArrive={() => run(r.id, () => ApiService.startSession(r.zoneId, r.plateNumber))}
               />
             ))}
-            <Card style={[s.row, { flexDirection: 'row' }]}>
-              <View>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
                 <Text style={s.muted}>Pengeluaran Parkir {monthLabel()}</Text>
                 <Text style={{ fontFamily: font.extrabold, fontSize: 18, color: colors.ink }}>{rupiah(monthTotal)}</Text>
               </View>

@@ -61,6 +61,7 @@ app.use('/api/public', apiKeyGate, require('./routes/public'));
 app.use('/api/admin', adminRouter);
 app.use('/api', require('./routes/zones'));
 app.use('/api/enforcement', require('./routes/enforcement'));
+app.use('/api/partners', require('./routes/partners'));
 app.use('/api', require('./routes/parking'));
 
 app.use((req, _res, next) => next(new HttpError(404, 'NOT_FOUND', `Route ${req.method} ${req.path} tidak ada.`)));

@@ -4,21 +4,26 @@
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL || 'https://sebatskuy.site/api';
 
-// Kelompok fah (K02): JamHijau, kualitas udara & jam aman beraktivitas di luar
+// Kelompok fah (K02): JamHijau, kualitas udara per jam.
+// App memanggilnya lewat server ParkirIn (GET /api/partners/air), jadi API key JamHijau
+// cukup disimpan di .env STB dan tidak ikut ter-build ke aplikasi.
 export const JAMHIJAU = {
   name: 'JamHijau (kelompok fah)',
-  baseUrl: process.env.EXPO_PUBLIC_JAMHIJAU_URL || 'https://fah.stei.site/api',
-  // Opsional. Tanpa key: 30 request/menit per IP. Dengan key: 120 request/menit.
-  apiKey: process.env.EXPO_PUBLIC_JAMHIJAU_KEY || '',
+  proxyPath: '/partners/air',
   cacheMinutes: 15,
 };
 
-// Kelompok Dine-N-Dash: rencana makan sebelum kelas di kampus ITB.
-// Kosongkan URL selama API publik mereka belum online: app memakai mock sesuai kontrak mereka.
+// Kelompok Dine-N-Dash: tempat makan sekitar zona dan rencana makan sebelum kelas.
+// Mock hanya untuk pengembangan (EXPO_PUBLIC_DINENDASH_MOCK=true), tidak dipakai saat API gagal.
 export const DINENDASH = {
   name: 'Dine-N-Dash',
-  baseUrl: process.env.EXPO_PUBLIC_DINENDASH_URL || '',
-  cacheMinutes: 30,
+  baseUrl: (process.env.EXPO_PUBLIC_DINENDASH_URL || 'https://tandaihadir.stei.site/api').replace(/\/$/, ''),
+  mock: process.env.EXPO_PUBLIC_DINENDASH_MOCK === 'true',
+  foodCacheMinutes: 30,
+  locationCacheMinutes: 24 * 60,
+  foodRadiusM: 800,
+  // Pencarian OpenStreetMap di sisi mereka bisa lambat pada request pertama.
+  slowTimeoutMs: 30000,
 };
 
 export const REQUEST_TIMEOUT_MS = 10000;

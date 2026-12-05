@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { rupiah } from '../services/validators';
-import { humanMinutes, timeOf } from '../services/format';
+import { humanMinutes, slotLabel, timeOf } from '../services/format';
 import { Button, FormError, Sheet, colors, font, s } from './ui';
 
 const METHODS = [
@@ -12,9 +12,9 @@ const METHODS = [
 
 function Line({ label, value, strong }) {
   return (
-    <View style={s.row}>
+    <View style={[s.row, { alignItems: 'flex-start' }]}>
       <Text style={strong ? s.bodyStrong : [s.body, { color: colors.muted }]}>{label}</Text>
-      <Text style={strong ? { fontFamily: font.extrabold, fontSize: 24, color: colors.ink } : s.bodyStrong}>{value}</Text>
+      <Text style={[strong ? { fontFamily: font.extrabold, fontSize: 24, color: colors.ink } : s.bodyStrong, { flexShrink: 1, textAlign: 'right' }]}>{value}</Text>
     </View>
   );
 }
@@ -47,7 +47,7 @@ export default function PaySheet({ session, zoneName, onClose, onPay }) {
   return (
     <Sheet visible={!!session} onClose={onClose} title="Parkir Selesai">
       <View style={{ backgroundColor: colors.soft, borderRadius: 14, padding: 14, gap: 8 }}>
-        <Line label="Lokasi" value={`${zoneName || session.zoneId}, ${session.slotCode}`} />
+        <Line label="Lokasi" value={`${zoneName || session.zoneId}, slot ${slotLabel(session.slotCode)}`} />
         <Line label="Kendaraan" value={session.plateNumber} />
         <Line label="Waktu" value={`${timeOf(session.startedAt)} – ${timeOf(session.endedAt)}`} />
         <Line label="Durasi" value={`${humanMinutes(session.durationMinutes)} → ${hours} jam`} />

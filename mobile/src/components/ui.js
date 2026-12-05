@@ -85,12 +85,13 @@ export function Button({ title, onPress, loading, variant = 'primary', disabled,
   );
 }
 
+// View tidak menerima style berupa fungsi, jadi hanya Pressable yang memakai state pressed.
 export function Card({ children, style, onPress }) {
-  const Wrap = onPress ? Pressable : View;
+  if (!onPress) return <View style={[s.card, style]}>{children}</View>;
   return (
-    <Wrap onPress={onPress} style={({ pressed } = {}) => [s.card, pressed && { opacity: 0.85 }, style]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }, style]}>
       {children}
-    </Wrap>
+    </Pressable>
   );
 }
 

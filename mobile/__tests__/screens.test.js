@@ -15,6 +15,7 @@ const modules = {
   register: () => require('../src/app/register'),
   paySheet: () => require('../src/components/PaySheet'),
   air: () => require('../src/components/AirQualityCard'),
+  food: () => require('../src/components/NearbyFoodCard'),
 };
 
 describe('layar bisa di-load', () => {
@@ -38,4 +39,10 @@ describe('format helper', () => {
     expect(f.km(f.distanceKm(-6.8936, 107.6053))).toBe('0,6 km');
     expect(f.titleCase('KUNING')).toBe('Kuning');
   });
+});
+
+test('label slot ringkas', () => {
+  const { slotLabel } = require('../src/services/format');
+  expect(slotLabel('CIWALK-P101')).toBe('P1-01');
+  expect(slotLabel('ITB-A05')).toBe('A05');
 });

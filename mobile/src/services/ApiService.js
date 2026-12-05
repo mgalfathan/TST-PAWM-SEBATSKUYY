@@ -6,8 +6,8 @@
 // jadi app tetap jalan (pakai data terakhir atau pesan jelas) kalau API mereka mati.
 import { API_BASE_URL, JAMHIJAU, DINENDASH } from '../config';
 import { ApiError, request } from './http';
-import { getAirRisk, pingJamHijau, HEALTH_PROFILES } from './jamhijau';
-import { getCampusLocations, planMeal, pingDineNDash, isMock as dineNDashIsMock } from './dinendash';
+import { getAirRisk, HEALTH_PROFILES } from './jamhijau';
+import { getCampusLocations, getNearbyFood, planMeal, pingDineNDash, isMock as dineNDashIsMock } from './dinendash';
 
 export { ApiError };
 
@@ -52,12 +52,13 @@ const ApiService = {
 
   // ---------- JamHijau (kelompok fah) ----------
   healthProfiles: HEALTH_PROFILES,
-  getAirRisk, // (lat, lon, profile) -> ringkasan level udara sekarang + jam hijau
-  pingJamHijau,
+  // Lewat server ParkirIn (/api/partners/air), key JamHijau tidak ada di app.
+  getAirRisk: (lat, lon, profile) => getAirRisk(lat, lon, profile, (path) => own(path)),
 
   // ---------- Dine-N-Dash ----------
-  getCampusLocations, // -> { locations: [{ id, name }], mock }
-  planMeal, // (input) -> { success, recommendations, unavailable_reasons, mock }
+  getNearbyFood, // (lat, lng, radiusM) -> { items: [{ name, type, cuisine, openingHours, distanceM }], attribution }
+  getCampusLocations, // -> { locations: [{ id, name, lat, lng }], mock }
+  planMeal, // (input) -> { success, recommendations, unavailable_reasons, notes, mock }
   pingDineNDash,
   dineNDashIsMock,
 

@@ -103,3 +103,20 @@ export function mockRecommendations({ origin, destination, ready_time, class_sta
   recommendations.sort((a, b) => b.remaining_minutes - a.remaining_minutes);
   return { success: recommendations.length > 0, recommendations, unavailable_reasons };
 }
+
+// Contoh respons GET /food/restaurants/discover (diambil dari API live 2 Des 2026, sekitar Jl. Ganesha).
+// Hanya dipakai saat EXPO_PUBLIC_DINENDASH_MOCK=true dan di tes.
+export const MOCK_FOOD = {
+  data_source: 'openstreetmap',
+  attribution: '© OpenStreetMap contributors',
+  center: { lat: -6.8933, lon: 107.6105 },
+  radius_m: 800,
+  restaurants: [
+    { osm_id: 32519052, osm_type: 'node', name: 'Dago Panyawangan', lat: -6.8914029, lon: 107.61281, amenity: 'restaurant', cuisine: null, opening_hours: null, street: null },
+    { osm_id: 1341941777, osm_type: 'node', name: 'Pizza Place', lat: -6.8925163, lon: 107.6127554, amenity: 'fast_food', cuisine: 'pizza', opening_hours: null, street: null },
+    { osm_id: 1346794434, osm_type: 'node', name: 'Mambo FoodCourt', lat: -6.8941921, lon: 107.6150603, amenity: 'food_court', cuisine: null, opening_hours: '09:00-17:00', street: null },
+    { osm_id: 1668245119, osm_type: 'node', name: 'Kantin Garasi', lat: -6.8943171, lon: 107.6089129, amenity: 'restaurant', cuisine: 'regional', opening_hours: null, street: null },
+    { osm_id: 1746761936, osm_type: 'node', name: 'Starbucks', lat: -6.8939696, lon: 107.6055017, amenity: 'cafe', cuisine: 'coffee_shop', opening_hours: null, street: 'Jalan Cihampelas' },
+    { osm_id: 1924435638, osm_type: 'node', name: 'KFC', lat: -6.8947276, lon: 107.6044044, amenity: 'fast_food', cuisine: 'chicken', opening_hours: null, street: 'Jalan Cihampelas' },
+  ],
+};

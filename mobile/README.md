@@ -21,8 +21,8 @@ Tampilan: font Plus Jakarta Sans, warna utama teal #0E7C66, aksen saffron #F5B70
 Semua panggilan HTTP ada di `src/services/ApiService.js`:
 
 - Microservice sendiri: auth, zona, tarif, reservasi, sesi, pembayaran.
-- JamHijau (kelompok fah): `getAirRisk(lat, lon, profile)`, adapter di `src/services/jamhijau.js`.
-- Dine-N-Dash: `getCampusLocations()` dan `planMeal(input)`, adapter di `src/services/dinendash.js`. Selama URL kosong, app memakai mock sesuai kontrak mereka.
+- JamHijau (kelompok fah): `getAirRisk(lat, lon, profile)` lewat server ParkirIn (`/api/partners/air`), adapter di `src/services/jamhijau.js`.
+- Dine-N-Dash (`https://tandaihadir.stei.site/api`): `getNearbyFood(lat, lng)`, `getCampusLocations()`, dan `planMeal(input)`, adapter di `src/services/dinendash.js`. Mock hanya aktif kalau `EXPO_PUBLIC_DINENDASH_MOCK=true`, tidak dipakai saat API gagal.
 
 Semua panggilan memakai timeout 10 detik. Data kelompok lain di-cache, dan kalau API mereka mati app menampilkan data terakhir atau pesan yang jelas.
 

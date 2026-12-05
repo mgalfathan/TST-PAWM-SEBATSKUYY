@@ -47,6 +47,13 @@ export const dateLabel = (iso) =>
 
 export const monthLabel = (date = new Date()) => date.toLocaleDateString('id-ID', { month: 'long' });
 
+// "CIWALK-P101" -> "P1-01", "ITB-A05" -> "A05" (prefiks zona sudah tampil di nama zona).
+export function slotLabel(code) {
+  const short = String(code || '').split('-').slice(1).join('-') || String(code || '');
+  const level = short.match(/^([A-Z]\d)(\d{2})$/);
+  return level ? `${level[1]}-${level[2]}` : short;
+}
+
 // Nama ditulis dengan huruf kapital di awal tiap kata.
 export const titleCase = (str) => String(str || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 

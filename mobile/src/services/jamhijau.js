@@ -1,7 +1,8 @@
 // Client JamHijau (kelompok fah): https://fah.stei.site/api/docs
 // GET /risk?lat=&lon=&profile= -> prakiraan risiko 24 jam (HIJAU/KUNING/MERAH) + jam hijau.
+// App memanggil lewat server ParkirIn: GET /api/partners/air (key JamHijau disimpan di server).
 import { JAMHIJAU } from '../config';
-import { ApiError, request } from './http';
+import { ApiError } from './http';
 import { cached } from './cache';
 
 export const HEALTH_PROFILES = [
@@ -33,7 +34,9 @@ export function summarizeRisk(raw) {
   return {
     profile: raw.profile,
     level: now.level ?? null, // null = data tidak lengkap, JamHijau tidak menebak
-    advice: now.level ? LEVEL_TEXT[now.level] : 'Sebagian data udara tidak tersedia',
+    advice: now.level ? LEVEL_TEXT[now.level] : 'Data risiko belum tersedia untuk jam ini.',
+    generatedAt: raw.generatedAt ? clockOf(raw.generatedAt) : null,
+    timezone: raw.location?.timezone || null,
     ispu: now.ispu ?? null,
     ispuCategory: now.ispuCategory ?? null,
     uvIndex: now.uvIndex ?? null,
@@ -43,26 +46,24 @@ export function summarizeRisk(raw) {
     greenWindow: raw.greenWindow
       ? { start: clockOf(raw.greenWindow.start), end: clockOf(raw.greenWindow.end), hours: raw.greenWindow.hours }
       : null,
+    greenWindowText: raw.greenWindow
+      ? `Waktu terbaik di luar ${clockOf(raw.greenWindow.start)}–${clockOf(raw.greenWindow.end)}`
+      : 'Tidak ada rentang hijau di prakiraan ini',
     nextHours: raw.hours.slice(0, 6).map((h) => ({ time: clockOf(h.time), level: h.level ?? null })),
     source: raw.source || 'Open-Meteo',
   };
 }
 
-export async function getAirRisk(lat, lon, profile = 'umum') {
+// requester(path) memanggil API ParkirIn sendiri (dengan token login), lihat ApiService.
+export async function getAirRisk(lat, lon, profile = 'umum', requester) {
   // Koordinat dibulatkan 2 desimal seperti di JamHijau, jadi zona yang berdekatan berbagi cache.
   const la = Number(lat).toFixed(2);
   const lo = Number(lon).toFixed(2);
   const key = `jamhijau:${la}:${lo}:${profile}`;
   const result = await cached(key, JAMHIJAU.cacheMinutes * 60000, async () => {
-    const raw = await request(
-      `${JAMHIJAU.baseUrl}/risk?lat=${la}&lon=${lo}&profile=${encodeURIComponent(profile)}`,
-      { headers: JAMHIJAU.apiKey ? { 'X-API-Key': JAMHIJAU.apiKey } : {} },
-    );
-    return summarizeRisk(raw);
+    const res = await requester(`${JAMHIJAU.proxyPath}?lat=${la}&lon=${lo}&profile=${encodeURIComponent(profile)}`);
+    return { ...summarizeRisk(res?.data), serverStale: !!res?.stale };
   });
-  return { ...result.data, fetchedAt: result.fetchedAt, stale: result.stale };
-}
-
-export async function pingJamHijau() {
-  return request(`${JAMHIJAU.baseUrl}/health`, { timeoutMs: 6000 });
+  const { serverStale, ...data } = result.data;
+  return { ...data, fetchedAt: result.fetchedAt, stale: result.stale || serverStale };
 }

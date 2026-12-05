@@ -7,7 +7,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import ApiService from '../../services/ApiService';
 import { rupiah } from '../../services/validators';
-import { CAMPUS_ZONES, REFERENCE, clockDuration, distanceKm, estimateCost, km, useNow } from '../../services/format';
+import { CAMPUS_ZONES, REFERENCE, clockDuration, distanceKm, estimateCost, km, slotLabel, useNow } from '../../services/format';
 import AirQualityCard from '../../components/AirQualityCard';
 import { Bar, Chip, Empty, FormError, SectionTitle, colors, font, occupancyColor, s } from '../../components/ui';
 
@@ -32,7 +32,7 @@ function ActiveBanner({ session, reservation, zoneName, onPress }) {
         </View>
         <View style={[s.row, { alignItems: 'flex-end' }]}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: font.semibold, fontSize: 15, color: '#fff' }}>{zoneName(session.zoneId)}, slot {session.slotCode}</Text>
+            <Text style={{ fontFamily: font.semibold, fontSize: 15, color: '#fff' }}>{zoneName(session.zoneId)}, slot {slotLabel(session.slotCode)}</Text>
             <Text style={{ fontFamily: font.extrabold, fontSize: 30, color: colors.accent, fontVariant: ['tabular-nums'] }}>
               {clockDuration(now - new Date(session.startedAt).getTime())}
             </Text>
@@ -55,7 +55,7 @@ function ActiveBanner({ session, reservation, zoneName, onPress }) {
           </View>
           <Text style={{ fontFamily: font.medium, fontSize: 13, color: '#D6D1C4' }}>{reservation.plateNumber}</Text>
         </View>
-        <Text style={{ fontFamily: font.semibold, fontSize: 15, color: '#fff' }}>{zoneName(reservation.zoneId)}, slot {reservation.slotCode}</Text>
+        <Text style={{ fontFamily: font.semibold, fontSize: 15, color: '#fff' }}>{zoneName(reservation.zoneId)}, slot {slotLabel(reservation.slotCode)}</Text>
         <Text style={{ fontFamily: font.extrabold, fontSize: 26, color: colors.accent, fontVariant: ['tabular-nums'] }}>
           Sisa {clockDuration(left).slice(3)}
         </Text>
@@ -132,6 +132,9 @@ export default function HomeScreen() {
   );
 
   const zoneName = useCallback((id) => zones.find((z) => z.id === id)?.name || id, [zones]);
+  // Ringkasan udara mengikuti zona tempat parkir (sesi atau reservasi aktif), selain itu sekitar Kampus ITB.
+  const activeZoneId = session?.zoneId || reservation?.zoneId;
+  const airZone = zones.find((z) => z.id === activeZoneId) || null;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -169,7 +172,11 @@ export default function HomeScreen() {
 
             <ActiveBanner session={session} reservation={reservation} zoneName={zoneName} onPress={() => router.push('/activity')} />
 
-            <AirQualityCard lat={REFERENCE.lat} lng={REFERENCE.lng} />
+            <AirQualityCard
+              lat={airZone ? airZone.location.lat : REFERENCE.lat}
+              lng={airZone ? airZone.location.lng : REFERENCE.lng}
+              placeLabel={airZone ? `sekitar ${airZone.name}` : `sekitar ${REFERENCE.name}`}
+            />
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, height: 46 }}>
               <Ionicons name="search" size={18} color={colors.muted} />

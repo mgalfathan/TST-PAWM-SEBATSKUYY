@@ -1,6 +1,7 @@
 // Uji integrasi ApiService dengan fetch tiruan: respons normal, API kelompok lain mati, dan cache.
 import { clearCache, cached } from '../src/services/cache';
-import { summarizeRisk, getAirRisk, clockOf } from '../src/services/jamhijau';
+import { summarizeRisk, clockOf } from '../src/services/jamhijau';
+import { MOCK_FOOD } from '../src/services/dinendashMock';
 import { request, ApiError } from '../src/services/http';
 import ApiService from '../src/services/ApiService';
 
@@ -43,12 +44,27 @@ describe('JamHijau', () => {
     expect(() => summarizeRisk({ hours: [] })).toThrow(ApiError);
   });
 
-  test('memanggil /risk dengan koordinat dibulatkan dan memakai cache', async () => {
-    global.fetch.mockResolvedValue(jsonResponse(200, sampleRisk));
-    await getAirRisk(-6.89321, 107.61059, 'asma');
-    await getAirRisk(-6.89321, 107.61059, 'asma');
+  test('lewat server ParkirIn (/api/partners/air), koordinat dibulatkan, memakai cache', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, { source: 'jamhijau', stale: false, data: sampleRisk }));
+    await ApiService.getAirRisk(-6.89321, 107.61059, 'asma');
+    const r = await ApiService.getAirRisk(-6.89321, 107.61059, 'asma');
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch.mock.calls[0][0]).toBe('https://fah.stei.site/api/risk?lat=-6.89&lon=107.61&profile=asma');
+    expect(global.fetch.mock.calls[0][0]).toBe('https://sebatskuy.site/api/partners/air?lat=-6.89&lon=107.61&profile=asma');
+    expect(global.fetch.mock.calls[0][1].headers['X-API-Key']).toBeUndefined(); // key JamHijau tidak di app
+    expect(r.level).toBe('KUNING');
+  });
+
+  test('greenWindow null dan waktu prakiraan', () => {
+    const s = summarizeRisk({ ...sampleRisk, greenWindow: null, generatedAt: '2026-12-02T09:39:00+07:00' });
+    expect(s.greenWindowText).toBe('Tidak ada rentang hijau di prakiraan ini');
+    expect(s.generatedAt).toBe('09.39');
+    expect(s.timezone).toBe('Asia/Jakarta');
+  });
+
+  test('server membalas data lama (stale) diteruskan ke layar', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, { source: 'jamhijau', stale: true, data: sampleRisk }));
+    const r = await ApiService.getAirRisk(-6.9, 107.6, 'umum');
+    expect(r.stale).toBe(true);
   });
 
   test('JamHijau mati tanpa cache: error jelas, app tidak crash', async () => {
@@ -56,9 +72,9 @@ describe('JamHijau', () => {
     await expect(ApiService.getAirRisk(-6.9, 107.6, 'umum')).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
   });
 
-  test('JamHijau 429: pesan rate limit', async () => {
-    global.fetch.mockResolvedValue(jsonResponse(429, { error: { code: 'RATE_LIMITED', message: 'x' } }));
-    await expect(ApiService.getAirRisk(-6.9, 107.6, 'umum')).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+  test('JamHijau membatasi (503 dari server): pesan jelas', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(503, { error: { code: 'PARTNER_RATE_LIMITED', message: 'Coba lagi sebentar.' } }));
+    await expect(ApiService.getAirRisk(-6.9, 107.6, 'umum')).rejects.toMatchObject({ status: 503, code: 'PARTNER_RATE_LIMITED' });
   });
 });
 
@@ -92,16 +108,61 @@ describe('http', () => {
   });
 });
 
-describe('Dine-N-Dash lewat ApiService (mode contoh)', () => {
-  test('lokasi kampus hanya gedung, bukan warung', async () => {
-    const r = await ApiService.getCampusLocations();
-    expect(r.mock).toBe(true);
-    expect(r.locations.map((l) => l.name)).toEqual(['Labtek V', 'Labtek VIII']);
+describe('Dine-N-Dash (API live, tanpa mock)', () => {
+  test('tempat makan terdekat: urut jarak, label Indonesia, atribusi OSM', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, MOCK_FOOD));
+    const r = await ApiService.getNearbyFood(-6.8933, 107.6105);
+    expect(global.fetch.mock.calls[0][0]).toBe('https://tandaihadir.stei.site/api/food/restaurants/discover?lat=-6.8933&lon=107.6105&radius_m=800');
+    expect(r.mock).toBe(false);
+    expect(r.items[0].name).toBe('Kantin Garasi'); // paling dekat dari Jl. Ganesha
+    expect(r.items.map((x) => x.distanceM)).toEqual([...r.items.map((x) => x.distanceM)].sort((a, b) => a - b));
+    expect(r.items.find((x) => x.name === 'Starbucks')).toMatchObject({ type: 'Kafe', cuisine: 'Kopi' });
+    expect(r.attribution).toContain('OpenStreetMap');
   });
 
-  test('planMeal mengembalikan rekomendasi tanpa memanggil jaringan', async () => {
-    const r = await ApiService.planMeal({ origin: 'Labtek V', destination: 'Labtek VIII', ready_time: '11:40', class_start: '12:30', buffer_minutes: 5, meal_mode: 'dine_in', meal_duration_minutes: 18 });
-    expect(r.recommendations[0].restaurant_name).toBe('Warung C');
-    expect(global.fetch).not.toHaveBeenCalled();
+  test('list kosong bukan error', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, { ...MOCK_FOOD, restaurants: [] }));
+    const r = await ApiService.getNearbyFood(-6.95, 107.65);
+    expect(r.items).toEqual([]);
+  });
+
+  test('502 dari partner diteruskan sebagai error, tidak diganti data tiruan', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(502, { detail: 'Overpass API is unavailable' }));
+    await expect(ApiService.getNearbyFood(-6.96, 107.66)).rejects.toMatchObject({ status: 502, message: 'Overpass API is unavailable' });
+  });
+
+  test('respons tanpa restaurants dianggap rusak', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, { ok: true }));
+    await expect(ApiService.getNearbyFood(-6.97, 107.67)).rejects.toMatchObject({ code: 'BAD_RESPONSE' });
+  });
+
+  test('lokasi kampus: nama ganda digabung, koordinat ikut', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, { locations: [
+      { id: 'way/1', name: 'Fisika', latitude: -6.8913, longitude: 107.6092 },
+      { id: 'way/2', name: 'Fisika', latitude: -6.8914, longitude: 107.6096 },
+      { id: 'way/3', name: 'Aula Barat ITB', latitude: -6.8924, longitude: 107.6098 },
+    ] }));
+    const r = await ApiService.getCampusLocations();
+    expect(r.locations.map((l) => l.name)).toEqual(['Aula Barat ITB', 'Fisika']);
+    expect(r.locations[1]).toMatchObject({ lat: -6.8913, lng: 107.6092 });
+  });
+
+  test('planMeal mengirim koordinat gedung dan membaca catatan estimasi', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, {
+      success: true, attribution: '© OpenStreetMap contributors', estimation_notes: ['Waktu tunggu memakai asumsi 10 menit.'],
+      recommendations: [{ restaurant_id: 'node/1', restaurant_name: 'Kantin Borju', departure_deadline: '12:20', remaining_minutes: 5 }],
+      unavailable_reasons: [],
+    }));
+    const r = await ApiService.planMeal({
+      origin: 'Aula Barat ITB', destination: 'Fisika',
+      originLoc: { lat: -6.8924, lng: 107.6098 }, destinationLoc: { lat: -6.8913, lng: 107.6092 },
+      ready_time: '11:40', class_start: '12:30', buffer_minutes: 5, meal_mode: 'takeaway', meal_duration_minutes: 20,
+    });
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body).toMatchObject({ origin_lat: -6.8924, origin_lon: 107.6098, destination_lat: -6.8913, destination_lon: 107.6092 });
+    expect(body.meal_duration_minutes).toBeUndefined();
+    expect(body.originLoc).toBeUndefined();
+    expect(r.notes).toHaveLength(1);
+    expect(r.recommendations[0].restaurant_name).toBe('Kantin Borju');
   });
 });

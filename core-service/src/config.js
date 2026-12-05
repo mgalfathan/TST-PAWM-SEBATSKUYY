@@ -11,6 +11,11 @@ const config = {
   // Simulasi sensor/ANPR: okupansi bergerak mengikuti jam. Matikan dengan SIMULATE_SENSORS=false.
   simulateSensors: process.env.SIMULATE_SENSORS !== 'false',
   simulateEveryMinutes: Number(process.env.SIMULATE_EVERY_MINUTES || 5),
+  // Integrasi partner (Tugas 3)
+  jamhijauUrl: (process.env.JAMHIJAU_URL || 'https://fah.stei.site/api').replace(/\/$/, ''),
+  jamhijauApiKey: process.env.JAMHIJAU_API_KEY || '',
+  jamhijauCacheMinutes: Number(process.env.JAMHIJAU_CACHE_MINUTES || 15),
+  partnerTimeoutMs: Number(process.env.PARTNER_TIMEOUT_MS || 10000),
   rateLimitWithKey: Number(process.env.RATE_LIMIT_WITH_KEY || 120), // per key per menit
 };
 

@@ -547,19 +547,24 @@ curl "$BASE_URL/zones?available=true" -H "Authorization: Bearer $TOKEN"
 
 ### Yang sudah ada sekarang (Tugas 3)
 
-Integrasi dijalankan di dalam aplikasi mobile ParkirIn (`mobile/src/services/`), tidak di STB. Semua panggilan memakai timeout 10 detik dan pesan error yang jelas, jadi app tetap jalan kalau API kelompok lain mati.
+Integrasi dijalankan di aplikasi mobile ParkirIn (`mobile/src/services/`). JamHijau dipanggil lewat server ParkirIn supaya API key-nya tidak ikut ke aplikasi. Tiap kartu dimuat terpisah dengan timeout dan pesan error yang jelas, jadi app tetap jalan kalau API kelompok lain mati.
 
 | Kelompok | Endpoint yang dipakai | Dipakai di fitur | Cache | Kalau API mati |
 | --- | --- | --- | --- | --- |
-| fah (JamHijau) | `GET https://fah.stei.site/api/risk?lat=&lon=&profile=` | Kartu "Kondisi udara sekitar" di Detail Zona (level sekarang, ISPU, UV, suhu, jam hijau, 6 jam ke depan, pilihan profil kesehatan) dan ringkasan udara di Beranda | 15 menit per koordinat dan profil | Pakai data terakhir dengan tanda waktu, atau pesan "belum bisa dimuat" + tombol coba lagi |
-| Dine-N-Dash | `GET /api/mobility/locations`, `POST /api/meal-planning/recommendations` | Layar "Parkir & Makan" dari zona Jl. Ganesha (ITB): warung yang masih keburu sebelum kelas | 30 menit untuk daftar lokasi | Pesan error di form. Selama API mereka belum online, app memakai mock yang mengikuti kontrak dan data contoh mereka |
+| fah (JamHijau) | App → `GET /api/partners/air?lat=&lon=&profile=` (server ParkirIn) → `GET https://fah.stei.site/api/risk` | Detail Zona → Sekitar Zona (level sekarang, ISPU, UV, suhu, jam hijau, 6 jam ke depan, waktu prakiraan, profil kesehatan) dan ringkasan udara di Beranda (zona parkir aktif, selain itu sekitar Kampus ITB) | 15 menit per koordinat dan profil, di server dan di app | Data terakhir dengan tanda, atau pesan + tombol Coba Lagi. 429 dari JamHijau: server berhenti memanggil sampai Retry-After habis |
+| Dine-N-Dash | `GET https://tandaihadir.stei.site/api/food/restaurants/discover?lat=&lon=&radius_m=800` | Detail Zona → Sekitar Zona: tempat makan terdekat (jarak, jenis, jam buka perkiraan, atribusi OpenStreetMap) | 30 menit per zona | Pesan + tombol Coba Lagi. Tidak diganti data tiruan |
+| Dine-N-Dash | `GET /api/mobility/locations`, `POST /api/meal-planning/recommendations` (dengan koordinat gedung) | Layar Parkir & Makan dari zona Jl. Ganesha: tempat makan yang masih keburu sebelum kelas | 1 hari untuk daftar gedung | Pesan error di form |
 
-Konfigurasi di `mobile/.env`:
+Konfigurasi:
 
 ```dotenv
-EXPO_PUBLIC_JAMHIJAU_URL=https://fah.stei.site/api
-EXPO_PUBLIC_JAMHIJAU_KEY=            # opsional
-EXPO_PUBLIC_DINENDASH_URL=           # kosong = mode contoh (mock)
+# .env di STB (server ParkirIn)
+JAMHIJAU_URL=https://fah.stei.site/api
+JAMHIJAU_API_KEY=                     # opsional, minta ke kelompok fah
+
+# mobile/.env
+EXPO_PUBLIC_DINENDASH_URL=https://tandaihadir.stei.site/api
+EXPO_PUBLIC_DINENDASH_MOCK=false      # true hanya untuk pengembangan
 ```
 
 Kalau kelompok kalian ingin masuk ke ParkirIn, kirimkan endpoint GET publik berformat JSON beserta contoh respons, satuan, dan format waktunya. Kami akan menambahkan adapter seperti di atas.
@@ -637,7 +642,8 @@ Path relatif terhadap root repositori.
 | `docker-compose.yml` | Mengubah container, batas memori/CPU, profile tunnel |
 | `mobile/src/services/ApiService.js` | Pintu semua panggilan API dari app, termasuk ke kelompok lain |
 | `mobile/src/services/jamhijau.js` | Adapter JamHijau (kelompok fah) |
-| `mobile/src/services/dinendash.js`, `dinendashMock.js` | Adapter Dine-N-Dash dan mock-nya |
+| `mobile/src/services/dinendash.js`, `dinendashMock.js` | Adapter Dine-N-Dash (tempat makan, gedung, rencana makan) dan contoh data untuk tes |
+| `core-service/src/routes/partners.js` | Perantara JamHijau (key di server, cache, Retry-After) |
 | `mobile/src/config.js` | Mengubah URL API sendiri dan API partner |
 | `mobile/src/app/(tabs)/index.js`, `mobile/src/components/AirQualityCard.js`, `mobile/src/app/meal.js` | Tampilan data kelompok lain |
 

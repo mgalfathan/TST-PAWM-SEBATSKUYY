@@ -148,3 +148,41 @@ test('Swagger UI dan openapi.yaml tersedia', async () => {
   assert.equal(spec.status, 200);
   assert.match(await spec.text(), /openapi: 3\.0\.3/);
 });
+
+test('perantara JamHijau: cache, data lama, 429, validasi', async () => {
+  const partners = require('../src/routes/partners');
+  const sample = { location: { lat: -6.89, lon: 107.61, timezone: 'Asia/Jakarta' }, profile: 'umum', generatedAt: '2026-12-02T09:39:00+07:00', greenWindow: null, hours: [{ time: '2026-12-02T10:00:00+07:00', level: 'KUNING' }] };
+  let calls = 0;
+  let mode = 'ok';
+  partners.setFetcher(async () => {
+    calls += 1;
+    if (mode === 'down') throw new TypeError('fetch failed');
+    if (mode === '429') return new Response('{}', { status: 429, headers: { 'Retry-After': '30' } });
+    if (mode === 'html') return new Response('<html>bad gateway</html>', { status: 502 });
+    return new Response(JSON.stringify(sample), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+
+  assert.equal((await call('GET', '/partners/air?lat=-6.8933&lon=107.6105')).status, 401);
+  assert.equal((await call('GET', '/partners/air?lat=abc&lon=107.6', { token: driver })).status, 422);
+
+  const first = await call('GET', '/partners/air?lat=-6.8933&lon=107.6105', { token: driver });
+  assert.equal(first.status, 200);
+  assert.equal(first.body.data.hours[0].level, 'KUNING');
+  assert.equal(first.body.cached, false);
+  const again = await call('GET', '/partners/air?lat=-6.8931&lon=107.6104', { token: driver });
+  assert.equal(again.body.cached, true); // koordinat dibulatkan, jadi kena cache
+  assert.equal(calls, 1);
+
+  mode = 'down'; // koordinat lain tanpa cache -> 502
+  assert.equal((await call('GET', '/partners/air?lat=-6.92&lon=107.61', { token: driver })).status, 502);
+  mode = 'html';
+  assert.equal((await call('GET', '/partners/air?lat=-6.93&lon=107.61', { token: driver })).body.error.code, 'PARTNER_BAD_RESPONSE');
+  mode = '429';
+  const limited = await fetch(`${base}/partners/air?lat=-6.94&lon=107.61`, { headers: { Authorization: `Bearer ${driver}` } });
+  assert.equal(limited.status, 503);
+  assert.equal(limited.headers.get('retry-after'), '30');
+  const before = calls;
+  mode = 'ok'; // masih dalam jendela Retry-After: tidak memanggil JamHijau
+  assert.equal((await call('GET', '/partners/air?lat=-6.95&lon=107.61', { token: driver })).status, 503);
+  assert.equal(calls, before);
+});

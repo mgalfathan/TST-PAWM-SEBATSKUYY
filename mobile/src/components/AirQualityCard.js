@@ -1,5 +1,6 @@
-// Kondisi udara di sekitar zona (data dari API kualitas udara mitra). Ringkas, bisa dibuka untuk detail.
-import { useCallback, useEffect, useState } from 'react';
+// Kondisi udara di sekitar zona (JamHijau lewat server ParkirIn). Ringkas, bisa dibuka untuk detail.
+// placeLabel: teks lokasi, misalnya "sekitar Kampus ITB".
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import ApiService from '../services/ApiService';
@@ -13,10 +14,11 @@ const levelColor = { HIJAU: colors.success, KUNING: colors.warning, MERAH: color
 const fmt = (v, unit = '') => (v === null || v === undefined ? '-' : `${v}${unit}`);
 const clock = (ms) => new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
 
-export default function AirQualityCard({ lat, lng, startOpen = false }) {
+export default function AirQualityCard({ lat, lng, startOpen = false, placeLabel }) {
   const [profile, setProfile] = useState(null);
   const [open, setOpen] = useState(startOpen);
   const [state, setState] = useState({ status: 'loading' });
+  const requestId = useRef(0); // respons untuk zona/profil sebelumnya diabaikan
 
   useEffect(() => {
     getItem(PROFILE_KEY).then((p) => setProfile(p || 'umum')).catch(() => setProfile('umum'));
@@ -24,12 +26,13 @@ export default function AirQualityCard({ lat, lng, startOpen = false }) {
 
   const load = useCallback(async () => {
     if (!profile) return;
+    const id = ++requestId.current;
     setState({ status: 'loading' });
     try {
       const data = await ApiService.getAirRisk(lat, lng, profile);
-      setState({ status: 'ok', data });
+      if (id === requestId.current) setState({ status: 'ok', data });
     } catch (e) {
-      setState({ status: 'error', message: e.message });
+      if (id === requestId.current) setState({ status: 'error', message: e.message });
     }
   }, [lat, lng, profile]);
 
@@ -51,8 +54,8 @@ export default function AirQualityCard({ lat, lng, startOpen = false }) {
     subtitle = 'Fitur parkir tetap bisa dipakai';
   } else if (state.status === 'ok') {
     tone = levelTone[d.level] || 'muted';
-    title = d.level ? `Udara ${titleCase(d.level)}${d.ispu != null ? `, ISPU ${d.ispu}` : ''}` : 'Data Udara Tidak Lengkap';
-    subtitle = d.greenWindow ? `Waktu terbaik di luar ${d.greenWindow.start}–${d.greenWindow.end}` : d.advice;
+    title = d.level ? `Udara ${titleCase(d.level)}${d.ispu != null ? `, ISPU ${d.ispu}` : ''}` : 'Data Risiko Belum Tersedia';
+    subtitle = d.greenWindowText;
   }
 
   return (
@@ -85,6 +88,11 @@ export default function AirQualityCard({ lat, lng, startOpen = false }) {
       {open && state.status === 'ok' && (
         <View style={{ gap: 12, marginTop: 6 }}>
           <Text style={s.body}>{d.advice}</Text>
+          <Text style={s.muted}>
+            {[placeLabel ? titleCase(placeLabel.charAt(0)) + placeLabel.slice(1) : null, d.generatedAt ? `prakiraan dibuat ${d.generatedAt}${d.timezone === 'Asia/Jakarta' ? ' WIB' : ''}` : null]
+              .filter(Boolean)
+              .join(', ')}
+          </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[
               ['ISPU', fmt(d.ispu)],
