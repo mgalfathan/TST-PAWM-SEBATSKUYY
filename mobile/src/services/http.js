@@ -52,7 +52,10 @@ export async function request(url, { method = 'GET', body, token, headers = {}, 
       if (res.status === 401 && token && onUnauthorized) onUnauthorized();
       const e = parseErrorBody(data, res.status);
       if (res.status === 429) e.message = 'Terlalu banyak permintaan. Coba lagi sebentar lagi.';
-      throw new ApiError(res.status, res.status === 429 ? 'RATE_LIMITED' : e.code, e.message, e.details);
+      const err = new ApiError(res.status, res.status === 429 ? 'RATE_LIMITED' : e.code, e.message, e.details);
+      const retryAfter = Number(res.headers?.get?.('retry-after'));
+      if (retryAfter > 0) err.retryAfter = retryAfter; // detik, dari header Retry-After
+      throw err;
     }
     if (data === null && text) throw new ApiError(res.status, 'BAD_RESPONSE', 'Respons server bukan JSON.');
     return data;

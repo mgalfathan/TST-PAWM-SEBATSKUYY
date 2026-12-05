@@ -1,6 +1,6 @@
 # ParkirIn Microservice
 
-Tugas 2 Tugas Besar II3160 Teknologi Sistem Terintegrasi
+Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Aplikasi Web & Mobile (Tugas 2 dan 3)
 
 ParkirIn adalah layanan parkir pintar kota (topik Smart City). Repositori ini berisi microservice inti yang berjalan di STB, gateway Nginx, Cloudflare Tunnel, dan aplikasi mobile Expo.
 
@@ -9,27 +9,31 @@ ParkirIn adalah layanan parkir pintar kota (topik Smart City). Repositori ini be
 | Kelompok | Sebatskuy |
 | Anggota | Muhammad Ghiffary Alfathan (18224084) & Muhammad Arkan Dhaifullah (18224116) |
 | URL publik | `https://sebatskuy.stei.site` (domain kelas K02) dan `https://sebatskuy.site` (cadangan) |
+| Dokumentasi API | [`/api/docs`](https://sebatskuy.stei.site/api/docs) (Swagger UI), [`/api/openapi.yaml`](https://sebatskuy.stei.site/api/openapi.yaml) |
+| Akun uji | `driver@parkirin.id` / `parkirin123` (pengendara), `petugas@parkirin.id` / `parkirin123` (petugas) |
 | Base URL API | `https://sebatskuy.stei.site/api` |
 | Repositori | [github.com/mgalfathan/TST-PAWM-SEBATSKUYY](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY) |
 
 ## 1. Arsitektur
 
 ```
- Aplikasi mobile (Expo)          Kelompok lain
+ Aplikasi mobile (Expo)          Kelompok lain (JamHijau, Dine-N-Dash)
           |                            |
           v                            v
- https://sebatskuy.site   (HTTPS, Cloudflare)
+ https://sebatskuy.stei.site   (HTTPS, Cloudflare, tunnel kelas k02-sebatskuy)
           |
-   Cloudflare Tunnel  (container: tunnel, tanpa membuka port router)
+   cloudflared (layanan systemd di STB)  ->  Nginx host :80  (reverse proxy ke :8080)
           |
-   Nginx gateway :80  (container: gateway, rate limit 10 req/s per IP)
+   Nginx gateway :8080 -> :80  (container: gateway, rate limit 10 req/s per IP)
           |
    core-service :3000 (container: core-service, Node.js + Express)
           |
    Volume parkirin-data  (/data/db.json)
+
+ Cadangan: https://sebatskuy.site -> container tunnel (profile token) -> gateway:80
 ```
 
-Semua container berjalan di STB (Armbian + Docker) lewat `docker-compose.yml`.
+Semua container berjalan di STB (Armbian + Docker) lewat `docker-compose.yml`. STB hanya menjalankan microservice. Integrasi dengan API kelompok lain (Tugas 3) ada di aplikasi mobile, lihat bagian 9.
 
 | Container | Image | Batas memori | Batas CPU | Fungsi |
 | --- | --- | --- | --- | --- |
@@ -101,7 +105,7 @@ Dokumentasi interaktif: **`/api/docs`** (Swagger UI), spesifikasi di `/api/opena
 
 ## 3. Daftar endpoint
 
-Semua endpoint diawali base URL `https://sebatskuy.site`.
+Semua endpoint diawali base URL `https://sebatskuy.stei.site` (cadangan `https://sebatskuy.site`).
 
 | Method | Endpoint | Auth | Keterangan |
 | --- | --- | --- | --- |
@@ -155,7 +159,7 @@ Format error selalu sama:
 Set variabel dulu:
 
 ```bash
-BASE=https://sebatskuy.site/api
+BASE=https://sebatskuy.stei.site/api
 ```
 
 Login:
@@ -228,7 +232,8 @@ Pilih salah satu cara membuka akses publik:
 | Profile | Kapan dipakai | URL |
 | --- | --- | --- |
 | `quick` | Cadangan kalau belum punya domain | `https://<acak>.trycloudflare.com`, berubah setiap restart |
-| `token` | Tunnel di akun Cloudflare dengan domain (yang dipakai sekarang) | `https://sebatskuy.site` |
+| `token` | Tunnel di akun Cloudflare sendiri dengan domain (cadangan) | `https://sebatskuy.site` |
+| layanan systemd | Tunnel kelas `k02-sebatskuy` (utama), dipasang dengan `cloudflared service install <token>` dari asisten | `https://sebatskuy.stei.site` |
 
 **Opsi A: quick tunnel (tanpa akun, tanpa token)**
 
@@ -248,7 +253,29 @@ docker compose --profile token up -d --build
 curl https://sebatskuy.site/api/health
 ```
 
-Port router tidak perlu dibuka di kedua opsi. Port `8080` di STB hanya untuk tes lokal (`curl http://localhost:8080/api/health`).
+**Opsi C: tunnel kelas (utama)**
+
+Tunnel `k02-sebatskuy` berjalan sebagai layanan `cloudflared` di host STB, hostname `sebatskuy.stei.site` diarahkan asisten ke `http://localhost:80`. Nginx host meneruskan ke gateway:
+
+```nginx
+server {
+    listen 80;
+    server_name sebatskuy.stei.site sebatskuy.site localhost;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header CF-Connecting-IP $http_cf_connecting_ip;
+    }
+}
+```
+
+```bash
+sudo systemctl status cloudflared
+curl https://sebatskuy.stei.site/api/health
+```
+
+Port router tidak perlu dibuka di semua opsi. Port `8080` di STB hanya untuk tes lokal (`curl http://localhost:8080/api/health`).
 
 Perintah berguna:
 
@@ -258,13 +285,14 @@ Perintah berguna:
 | `docker compose restart core-service` | Restart API |
 | `docker stats` | Pantau pemakaian memori dan CPU |
 | `docker compose --profile quick down -v` | Hapus container dan data (reset ke data awal) |
+| `docker compose cp core-service:/data/db.json ./backup/db-$(date +%F).json` | Backup database (lakukan berkala) |
 
 ## 6. Menjalankan tanpa Docker (pengembangan)
 
 ```bash
 cd core-service
 npm install
-npm test         # 8 tes end-to-end
+npm test         # 9 tes end-to-end
 npm run dev      # http://localhost:3000
 ```
 
@@ -289,3 +317,35 @@ TST-PAWM-SEBATSKUYY/
 - Pembayaran masih simulasi. Di produksi diganti payment gateway melalui ACL yang sama.
 - Sensor dan ANPR disimulasikan: setiap 5 menit service menggeser okupansi tiap zona mengikuti pola jam (kendaraan masuk membuat sesi, kendaraan keluar menyelesaikan sesi dan membayar). Bisa dimatikan dengan `SIMULATE_SENSORS=false`. Status slot juga bisa dikirim lewat `PATCH /api/slots/:id/sensor`.
 - Data awal: 8 zona di Bandung (Braga, Asia Afrika, Dago, Ganesha, Dipatiukur, Riau, Sultan Agung, Ciwalk) dengan 184 slot. Nama jalan dan koordinat asli, tarif dasar mengacu Perwal Bandung No. 66/2021 dan Kepwal 551/Kep.3132-Dishub/2022. Okupansi, plat nomor, dan riwayat transaksi adalah simulasi.
+
+## 9. Integrasi dengan kelompok lain (Tugas 3)
+
+Layanan baru **ParkirIn+ : Parkir Sehat dan Tepat Waktu** menggabungkan ParkirIn dengan dua kelompok lain. Layanan integrasi berjalan di aplikasi mobile (bukan di STB). Detail teknis di `README.txt` dan `INTEGRATION_GUIDE.md`.
+
+### Kesepakatan tertulis
+
+**ParkirIn memakai API kelompok lain**
+
+| Kelompok | Endpoint | Format data | Batas pemanggilan | Kontak |
+| --- | --- | --- | --- | --- |
+| JamHijau (kelompok fah, K02) | `GET https://fah.stei.site/api/risk?lat&lon&profile` | JSON: `location`, `generatedAt`, `greenWindow`, `hours[]` (level HIJAU/KUNING/MERAH, ISPU, UV, suhu). Waktu ISO 8601 +07:00 | Tanpa key 30/menit per IP. App memakai cache 15 menit dan mengikuti `Retry-After` saat 429 | GitHub Issue [faizsauqii/fah](https://github.com/faizsauqii/fah/issues) |
+| Dine-N-Dash | `GET https://tandaihadir.stei.site/api/food/restaurants/discover?lat&lon&radius_m` | JSON: `restaurants[]` (nama, amenity, cuisine, opening_hours, lat, lon), `attribution` OpenStreetMap | Tanpa auth. App memakai radius 800 m, cache 30 menit per zona, timeout 30 detik | GitHub Issue [danyaSoe/dine-n-dash](https://github.com/danyaSoe/dine-n-dash/issues) |
+| Dine-N-Dash | `GET /api/mobility/locations`, `POST /api/meal-planning/recommendations` | Gedung kampus (OSM). Body jadwal `HH:MM` + koordinat gedung, respons `recommendations[]`, `unavailable_reasons[]`, `estimation_notes[]` | Tanpa auth. Daftar gedung di-cache 1 hari | GitHub Issue [danyaSoe/dine-n-dash](https://github.com/danyaSoe/dine-n-dash/issues) |
+
+**Kelompok lain memakai ParkirIn**
+
+| Kelompok | Endpoint ParkirIn | Format data | Batas pemanggilan | Kontak |
+| --- | --- | --- | --- | --- |
+| Dine-N-Dash | `GET https://sebatskuy.stei.site/api/public/availability?near=lat,lng&radiusKm=2` (lewat adapter `GET /api/mobility/external/parking-availability` mereka) | JSON `v1`: `zoneId`, `name`, `lat`, `lng`, `freeSlots`, `totalSlots`, `tariffPerHour` (IDR/jam), `distanceKm` | 30/menit per IP tanpa key, 120/menit dengan API key (`X-API-Key`) | Fathan (PIC backend), GitHub Issue repo ini |
+| JamHijau (fah) | Endpoint yang sama, untuk zona parkir dekat lokasi aktivitas | Sama | Sama | Fathan (PIC backend), GitHub Issue repo ini |
+
+API key per kelompok diterbitkan admin lewat `POST /api/admin/api-keys` dan dikirim lewat kanal pribadi. Pemanggilan per key tercatat di `GET /api/admin/api-keys`.
+
+### Ketahanan
+
+Setiap kartu partner di aplikasi dimuat terpisah dengan timeout, cache, dan pesan error + tombol Coba Lagi. Kalau satu API partner mati, fitur parkir dan kartu partner lain tetap jalan. Data partner yang gagal tidak diganti data tiruan.
+
+### Bukti
+
+Screenshot dan log pemanggilan ada di `README.txt` (bagian Bukti) dan ditunjukkan di video.
+

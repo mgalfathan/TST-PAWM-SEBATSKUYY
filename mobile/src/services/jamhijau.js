@@ -1,8 +1,8 @@
 // Client JamHijau (kelompok fah): https://fah.stei.site/api/docs
 // GET /risk?lat=&lon=&profile= -> prakiraan risiko 24 jam (HIJAU/KUNING/MERAH) + jam hijau.
-// App memanggil lewat server ParkirIn: GET /api/partners/air (key JamHijau disimpan di server).
+// Dipanggil langsung dari app tanpa API key (endpoint publik, dibatasi 30/menit per IP).
 import { JAMHIJAU } from '../config';
-import { ApiError } from './http';
+import { ApiError, request } from './http';
 import { cached } from './cache';
 
 export const HEALTH_PROFILES = [
@@ -54,16 +54,28 @@ export function summarizeRisk(raw) {
   };
 }
 
-// requester(path) memanggil API ParkirIn sendiri (dengan token login), lihat ApiService.
-export async function getAirRisk(lat, lon, profile = 'umum', requester) {
+// Kalau JamHijau membalas 429, berhenti memanggil sampai Retry-After habis (default 60 detik).
+let blockedUntil = 0;
+export function resetRateLimit() {
+  blockedUntil = 0;
+}
+
+export async function getAirRisk(lat, lon, profile = 'umum') {
   // Koordinat dibulatkan 2 desimal seperti di JamHijau, jadi zona yang berdekatan berbagi cache.
   const la = Number(lat).toFixed(2);
   const lo = Number(lon).toFixed(2);
   const key = `jamhijau:${la}:${lo}:${profile}`;
   const result = await cached(key, JAMHIJAU.cacheMinutes * 60000, async () => {
-    const res = await requester(`${JAMHIJAU.proxyPath}?lat=${la}&lon=${lo}&profile=${encodeURIComponent(profile)}`);
-    return { ...summarizeRisk(res?.data), serverStale: !!res?.stale };
+    if (Date.now() < blockedUntil) {
+      throw new ApiError(429, 'RATE_LIMITED', 'Layanan udara sedang membatasi permintaan. Coba lagi sebentar.');
+    }
+    try {
+      const raw = await request(`${JAMHIJAU.baseUrl}/risk?lat=${la}&lon=${lo}&profile=${encodeURIComponent(profile)}`);
+      return summarizeRisk(raw);
+    } catch (e) {
+      if (e.status === 429) blockedUntil = Date.now() + (e.retryAfter || 60) * 1000;
+      throw e;
+    }
   });
-  const { serverStale, ...data } = result.data;
-  return { ...data, fetchedAt: result.fetchedAt, stale: result.stale || serverStale };
+  return { ...result.data, fetchedAt: result.fetchedAt, stale: result.stale };
 }

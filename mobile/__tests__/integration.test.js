@@ -1,6 +1,6 @@
 // Uji integrasi ApiService dengan fetch tiruan: respons normal, API kelompok lain mati, dan cache.
 import { clearCache, cached } from '../src/services/cache';
-import { summarizeRisk, clockOf } from '../src/services/jamhijau';
+import { summarizeRisk, clockOf, getAirRisk, resetRateLimit } from '../src/services/jamhijau';
 import { MOCK_FOOD } from '../src/services/dinendashMock';
 import { request, ApiError } from '../src/services/http';
 import ApiService from '../src/services/ApiService';
@@ -17,10 +17,16 @@ const sampleRisk = {
   source: 'Open-Meteo',
 };
 
-const jsonResponse = (status, body) => ({ ok: status < 400, status, text: async () => JSON.stringify(body) });
+const jsonResponse = (status, body, headers = {}) => ({
+  ok: status < 400,
+  status,
+  headers: { get: (k) => headers[Object.keys(headers).find((h) => h.toLowerCase() === k.toLowerCase())] ?? null },
+  text: async () => JSON.stringify(body),
+});
 
 beforeEach(() => {
   clearCache();
+  resetRateLimit();
   global.fetch = jest.fn();
 });
 
@@ -44,13 +50,13 @@ describe('JamHijau', () => {
     expect(() => summarizeRisk({ hours: [] })).toThrow(ApiError);
   });
 
-  test('lewat server ParkirIn (/api/partners/air), koordinat dibulatkan, memakai cache', async () => {
-    global.fetch.mockResolvedValue(jsonResponse(200, { source: 'jamhijau', stale: false, data: sampleRisk }));
+  test('langsung ke JamHijau tanpa API key, koordinat dibulatkan, memakai cache', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, sampleRisk));
     await ApiService.getAirRisk(-6.89321, 107.61059, 'asma');
     const r = await ApiService.getAirRisk(-6.89321, 107.61059, 'asma');
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch.mock.calls[0][0]).toBe('https://sebatskuy.site/api/partners/air?lat=-6.89&lon=107.61&profile=asma');
-    expect(global.fetch.mock.calls[0][1].headers['X-API-Key']).toBeUndefined(); // key JamHijau tidak di app
+    expect(global.fetch.mock.calls[0][0]).toBe('https://fah.stei.site/api/risk?lat=-6.89&lon=107.61&profile=asma');
+    expect(global.fetch.mock.calls[0][1].headers['X-API-Key']).toBeUndefined();
     expect(r.level).toBe('KUNING');
   });
 
@@ -61,10 +67,15 @@ describe('JamHijau', () => {
     expect(s.timezone).toBe('Asia/Jakarta');
   });
 
-  test('server membalas data lama (stale) diteruskan ke layar', async () => {
-    global.fetch.mockResolvedValue(jsonResponse(200, { source: 'jamhijau', stale: true, data: sampleRisk }));
-    const r = await ApiService.getAirRisk(-6.9, 107.6, 'umum');
+  test('JamHijau mati setelah sukses: data lama ditampilkan dengan tanda stale', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    global.fetch.mockResolvedValueOnce(jsonResponse(200, sampleRisk));
+    await getAirRisk(-6.91, 107.6, 'umum');
+    now.mockReturnValue(1_000_000 + 16 * 60000); // lewat masa cache 15 menit
+    global.fetch.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const r = await getAirRisk(-6.91, 107.6, 'umum');
     expect(r.stale).toBe(true);
+    now.mockRestore();
   });
 
   test('JamHijau mati tanpa cache: error jelas, app tidak crash', async () => {
@@ -72,9 +83,11 @@ describe('JamHijau', () => {
     await expect(ApiService.getAirRisk(-6.9, 107.6, 'umum')).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
   });
 
-  test('JamHijau membatasi (503 dari server): pesan jelas', async () => {
-    global.fetch.mockResolvedValue(jsonResponse(503, { error: { code: 'PARTNER_RATE_LIMITED', message: 'Coba lagi sebentar.' } }));
-    await expect(ApiService.getAirRisk(-6.9, 107.6, 'umum')).rejects.toMatchObject({ status: 503, code: 'PARTNER_RATE_LIMITED' });
+  test('JamHijau 429: berhenti memanggil sampai Retry-After habis', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(429, { error: { code: 'RATE_LIMITED', message: 'x' } }, { 'Retry-After': '30' }));
+    await expect(getAirRisk(-6.92, 107.6, 'umum')).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+    await expect(getAirRisk(-6.93, 107.6, 'umum')).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    expect(global.fetch).toHaveBeenCalledTimes(1); // request kedua tidak dikirim
   });
 });
 

@@ -52,8 +52,7 @@ const ApiService = {
 
   // ---------- JamHijau (kelompok fah) ----------
   healthProfiles: HEALTH_PROFILES,
-  // Lewat server ParkirIn (/api/partners/air), key JamHijau tidak ada di app.
-  getAirRisk: (lat, lon, profile) => getAirRisk(lat, lon, profile, (path) => own(path)),
+  getAirRisk, // (lat, lon, profile) -> level udara sekarang, jam hijau, 6 jam ke depan
 
   // ---------- Dine-N-Dash ----------
   getNearbyFood, // (lat, lng, radiusM) -> { items: [{ name, type, cuisine, openingHours, distanceM }], attribution }

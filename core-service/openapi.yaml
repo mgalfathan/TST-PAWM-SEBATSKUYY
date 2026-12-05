@@ -26,8 +26,6 @@ tags:
   - name: Reservasi
   - name: Sesi
   - name: Penegakan
-  - name: Partner
-    description: Perantara ke API kelompok lain (Tugas 3)
   - name: Admin
   - name: Sistem
 components:
@@ -440,35 +438,6 @@ paths:
       responses:
         '201': { description: Pembayaran sukses }
         '409': { $ref: '#/components/responses/Conflict' }
-  /partners/air:
-    get:
-      tags: [Partner]
-      summary: Kondisi udara per jam dari JamHijau (kelompok fah), lewat server ParkirIn
-      description: >
-        API key JamHijau disimpan di server. Respons di-cache 15 menit per koordinat (dibulatkan 2 desimal) dan profil.
-        Saat JamHijau gagal atau membalas 429, data terakhir dikirim dengan stale true. Tanpa data lama, balasan 502 atau 503 (dengan Retry-After).
-      security: [{ BearerAuth: [] }]
-      parameters:
-        - { name: lat, in: query, required: true, schema: { type: number, example: -6.8933 } }
-        - { name: lon, in: query, required: true, schema: { type: number, example: 107.6105 } }
-        - { name: profile, in: query, schema: { type: string, enum: [umum, asma, lansia, ibu_hamil, anak], default: umum } }
-      responses:
-        '200':
-          description: Data JamHijau apa adanya di field data, ditambah metadata
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  source: { type: string, example: jamhijau }
-                  fetchedAt: { type: string, format: date-time }
-                  cached: { type: boolean }
-                  stale: { type: boolean }
-                  data: { type: object, description: 'Respons GET /risk JamHijau (location, profile, generatedAt, greenWindow, hours[])' }
-        '401': { description: Belum login }
-        '422': { description: lat atau lon tidak valid }
-        '502': { description: JamHijau mati atau membalas tidak valid }
-        '503': { description: JamHijau membatasi permintaan (lihat header Retry-After) }
   /enforcement/violations:
     get:
       tags: [Penegakan]
