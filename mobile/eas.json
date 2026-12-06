@@ -1,0 +1,14 @@
+{
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://sebatskuy.stei.site/api",
+        "EXPO_PUBLIC_DINENDASH_URL": "https://tandaihadir.stei.site/api"
+      }
+    }
+  }
+}

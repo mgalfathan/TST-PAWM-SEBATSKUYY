@@ -26,10 +26,22 @@ Semua panggilan HTTP ada di `src/services/ApiService.js`:
 
 Semua panggilan memakai timeout 10 detik. Data kelompok lain di-cache, dan kalau API mereka mati app menampilkan data terakhir atau pesan yang jelas.
 
+## Build APK Android
+
+Jalankan perintah berikut dari folder `mobile` dengan akun Expo yang memiliki akses ke proyek ParkirIn.
+
+```powershell
+npx.cmd --yes eas-cli@latest build --platform android --profile preview
+```
+
+Profil `preview` di `eas.json` menghasilkan APK dengan URL HTTPS untuk ParkirIn dan Dine-N-Dash. Setelah build selesai, unduh APK dari EAS untuk dipasang di HP Android.
+
+[Unduh APK uji dari Expo EAS](https://expo.dev/accounts/arkandhafs-team/projects/parkirin/builds/f97a244e-a7ce-40f4-a71d-5bc69949ec29). Build tersebut dipakai untuk pengujian Android awal. APK rilis dibagikan lewat [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases).
+
 ## Testing
 
 ```bash
-npm test     # 48 tes Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati, semua layar bisa di-load, helper timer dan biaya
+npm test     # 56 tes Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati, semua layar bisa di-load, helper timer dan biaya
 ```
 
 ## Menjalankan
