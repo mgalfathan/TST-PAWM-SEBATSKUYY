@@ -3,14 +3,14 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import ApiService from '../../services/ApiService';
 import { getItem, setItem } from '../../services/storage';
 import { normalizePlate, validatePlate } from '../../services/validators';
-import { API_BASE_URL } from '../../config';
 import { PROFILE_KEY } from '../../components/AirQualityCard';
-import { Badge, Button, Card, Chip, Field, Sheet, colors, font, s } from '../../components/ui';
+import { ParkingMarks, Button, Card, Chip, Field, Sheet, colors, font, gradients, s } from '../../components/ui';
 
 const roleLabel = { driver: 'Pengendara', officer: 'Petugas Dishub', admin: 'Admin Kota' };
 const APP_VERSION = '1.1.0';
@@ -76,16 +76,19 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.title}>Profil</Text>
 
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden' }}>
+          <ParkingMarks labels={['A01', 'A02']} free={-1} depth={64} top={-6} lane={false} />
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' }}>
             <Text style={{ fontFamily: font.bold, fontSize: 22, color: colors.ink }}>{(user?.name || 'P')[0].toUpperCase()}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={s.h2}>{user?.name}</Text>
-            <Text style={s.muted}>{user?.email}</Text>
+            <Text style={[s.h2, { color: '#fff' }]}>{user?.name}</Text>
+            <Text style={{ fontFamily: font.regular, fontSize: 12, color: '#E2F4EE' }}>{user?.email}</Text>
           </View>
-          <Badge label={roleLabel[user?.role] || user?.role} />
-        </Card>
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Text style={{ fontFamily: font.bold, fontSize: 12, color: '#fff' }}>{roleLabel[user?.role] || user?.role}</Text>
+          </View>
+        </LinearGradient>
 
         <Card style={{ gap: 12 }}>
           <View style={s.row}>
@@ -110,7 +113,7 @@ export default function ProfileScreen() {
         </Card>
 
         <Button title="Keluar" variant="danger" onPress={signOut} />
-        <Text style={[s.muted, { textAlign: 'center', fontSize: 11 }]}>ParkirIn v{APP_VERSION}, Sebatskuy K02</Text>
+        <Text style={[s.muted, { textAlign: 'center', fontSize: 11 }]}>ParkirIn v{APP_VERSION}</Text>
       </ScrollView>
 
       <Sheet visible={sheet === 'vehicle'} onClose={() => setSheet(null)} title="Tambah Kendaraan">
@@ -132,8 +135,7 @@ export default function ProfileScreen() {
         <Text style={s.body}>ParkirIn membantu mencari, memesan, dan membayar parkir di Kota Bandung.</Text>
         <View style={{ backgroundColor: colors.soft, borderRadius: 12, padding: 12, gap: 6 }}>
           <Text style={s.muted}>Versi {APP_VERSION}</Text>
-          <Text style={s.muted}>Server {API_BASE_URL}</Text>
-          <Text style={s.muted}>Dibuat oleh Sebatskuy (K02) untuk II3160 dan II3140</Text>
+          <Text style={s.muted}>Dibuat oleh tim Sebatskuy di Bandung</Text>
         </View>
       </Sheet>
     </SafeAreaView>

@@ -1,5 +1,6 @@
-// Komponen dan gaya dasar ParkirIn. Font Plus Jakarta Sans, warna teal + saffron di atas krem.
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+// Komponen dan gaya dasar ParkirIn. Font Plus Jakarta Sans, warna teal + saffron di atas latar putih.
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 export const colors = {
@@ -11,18 +12,40 @@ export const colors = {
   text: '#13201C',
   muted: '#5B6660',
   subtle: '#46524C',
-  border: '#E7E3D8',
-  borderStrong: '#D6D1C4',
-  bg: '#F6F4EE',
+  border: '#D8E0DC',
+  borderStrong: '#BAC5C0',
+  bg: '#FFFFFF',
   surface: '#FFFFFF',
-  soft: '#F6F4EE',
+  soft: '#F2F5F4',
   success: '#0E7C66',
   successSoft: '#D7F0E8',
   warning: '#B45309',
   warningSoft: '#FDF0C4',
   danger: '#C2410C',
   dangerSoft: '#FCDCCB',
+  // Warna tambahan untuk pintasan dan aksen yang lebih ceria.
+  sky: '#1D6FD1',
+  skySoft: '#DCEAFB',
+  coral: '#E0532B',
+  coralSoft: '#FCE3D8',
+  saffronDeep: '#8A6500',
+  saffronSoft: '#FDF0C4',
 };
+
+// Gradient utama: teal gelap ke teal terang, dan versi malam untuk banner parkir aktif.
+export const gradients = {
+  brand: ['#063F35', '#0A6654', '#0C7360'],
+  night: ['#13201C', '#0E3E34'],
+  // Header Beranda: teal gelap di atas, memudar ke putih di bawah.
+  headerFade: ['#063F35', '#0A6654', '#2B8571', '#79BCAD', '#CDE8E0', '#FFFFFF'],
+};
+
+// Latar lembut sesuai tingkat okupansi (pasangan dari occupancyColor).
+export function occupancySoft(rate) {
+  if (rate >= 0.8) return colors.dangerSoft;
+  if (rate >= 0.5) return colors.warningSoft;
+  return colors.successSoft;
+}
 
 export const font = {
   regular: 'PlusJakartaSans_400Regular',
@@ -39,15 +62,41 @@ export function occupancyColor(rate) {
   return colors.success;
 }
 
-export function Field({ label, error, ...props }) {
+// Kolom isian: latar abu lembut, garis teal saat aktif, ikon opsional, dan tombol lihat password.
+export function Field({ label, error, icon, secureTextEntry, onFocus, onBlur, ...props }) {
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
   return (
     <View style={s.field}>
       {label ? <Text style={s.label}>{label}</Text> : null}
-      <TextInput
-        placeholderTextColor={colors.muted}
-        style={[s.input, error && { borderColor: colors.danger }]}
-        {...props}
-      />
+      <View style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor, backgroundColor: focused ? colors.surface : colors.soft }]}>
+        {icon ? <Ionicons name={icon} size={18} color={focused ? colors.primary : colors.muted} /> : null}
+        <TextInput
+          placeholderTextColor={colors.muted}
+          secureTextEntry={secureTextEntry && hidden}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={{ flex: 1, height: '100%', fontSize: 15, fontFamily: font.regular, color: colors.ink }}
+          {...props}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setHidden((h) => !h)}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Tampilkan password' : 'Sembunyikan password'}
+            hitSlop={12}
+          >
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <Text style={s.error}>{error}</Text> : null}
     </View>
   );
@@ -59,21 +108,63 @@ const btnVariants = {
   outline: { bg: colors.surface, fg: colors.ink, border: colors.borderStrong },
   danger: { bg: colors.surface, fg: colors.danger, border: '#F6C7AE' },
   soft: { bg: colors.primarySoft, fg: colors.primary, border: colors.primarySoft },
+  accent: { bg: colors.accent, fg: colors.ink, border: colors.accent },
 };
 
-export function Button({ title, onPress, loading, variant = 'primary', disabled, style, small }) {
-  const v = btnVariants[variant] || btnVariants.primary;
+// Animasi dibuat halus dan dimatikan kalau pengguna memilih "kurangi gerakan" di HP.
+const NATIVE = Platform.OS !== 'web';
+const easeOut = Easing.out(Easing.cubic);
+
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((v) => alive && setReduced(!!v))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduced);
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return reduced;
+}
+
+// Pressable yang sedikit mengecil saat ditekan. containerStyle untuk tata letak (flex), style untuk tampilan.
+export function PressableScale({ children, style, containerStyle, onPress, disabled, scaleTo = 0.97, ...rest }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const to = (value) =>
+    Animated.timing(scale, { toValue: value, duration: value === 1 ? 180 : 90, easing: easeOut, useNativeDriver: NATIVE }).start();
   return (
     <Pressable
       onPress={onPress}
-      disabled={loading || disabled}
+      disabled={disabled}
+      onPressIn={() => to(scaleTo)}
+      onPressOut={() => to(1)}
+      style={containerStyle}
+      {...rest}
+    >
+      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+export function Button({ title, onPress, loading, variant = 'primary', disabled, style, small }) {
+  const v = btnVariants[variant] || btnVariants.primary;
+  const off = loading || disabled;
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={off}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
+      containerStyle={style}
+      style={[
         s.btn,
         small && { height: 40, borderRadius: 12, paddingHorizontal: 14 },
         { backgroundColor: v.bg, borderColor: v.border },
-        (pressed || disabled) && { opacity: 0.6 },
-        style,
+        disabled && { opacity: 0.45 },
       ]}
     >
       {loading ? (
@@ -81,17 +172,17 @@ export function Button({ title, onPress, loading, variant = 'primary', disabled,
       ) : (
         <Text style={[s.btnText, small && { fontSize: 13 }, { color: v.fg }]}>{title}</Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
-// View tidak menerima style berupa fungsi, jadi hanya Pressable yang memakai state pressed.
-export function Card({ children, style, onPress }) {
+// View tidak menerima style berupa fungsi, jadi kartu tanpa onPress tetap View biasa.
+export function Card({ children, style, onPress, ...rest }) {
   if (!onPress) return <View style={[s.card, style]}>{children}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }, style]}>
+    <PressableScale onPress={onPress} accessibilityRole="button" scaleTo={0.985} style={[s.card, style]} {...rest}>
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -100,7 +191,7 @@ const badgeTones = {
   success: [colors.successSoft, colors.success],
   warning: [colors.warningSoft, colors.warning],
   danger: [colors.dangerSoft, colors.danger],
-  muted: ['#EFECE4', colors.subtle],
+  muted: ['#EEF2F0', colors.subtle],
   accent: [colors.accent, colors.ink],
 };
 
@@ -126,11 +217,103 @@ export function Chip({ label, active, onPress }) {
   );
 }
 
-export function Bar({ value, color, height = 6 }) {
-  const pct = Math.max(0, Math.min(1, value || 0)) * 100;
+// Bar terisi pelan dari nilai sebelumnya ke nilai baru.
+export function Bar({ value, color, height = 6, track = '#E6ECE9' }) {
+  const target = Math.max(0, Math.min(1, value || 0));
+  const reduced = useReducedMotion();
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) {
+      anim.setValue(target);
+      return;
+    }
+    Animated.timing(anim, { toValue: target, duration: 650, easing: easeOut, useNativeDriver: false }).start();
+  }, [target, reduced, anim]);
+  const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
-    <View style={{ height, backgroundColor: colors.border, borderRadius: height / 2, overflow: 'hidden' }}>
-      <View style={{ height, width: `${pct}%`, backgroundColor: color || colors.primary }} />
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}
+      style={{ height, backgroundColor: track, borderRadius: height / 2, overflow: 'hidden' }}
+    >
+      <Animated.View style={{ height, width, borderRadius: height / 2, backgroundColor: color || colors.primary }} />
+    </View>
+  );
+}
+
+// Motif ParkirIn: marka petak parkir dilihat dari atas. Petak berbentuk U dengan nomor slot dicat
+// di mulut petak, satu petak bertanda P (kosong), lalu garis jalur putus-putus di bawahnya.
+// Dipasang samar di pojok kanan atas permukaan berwarna. Induknya harus overflow: 'hidden'.
+export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01', 'A02', 'A03', 'A04'], free = 2, bay = 48, depth = 78, line = 3, right = -10, top = -8, lane = true, showLabels = true }) {
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: 'absolute', right, top, alignItems: 'flex-end' }}
+    >
+      <View style={{ flexDirection: 'row', borderBottomWidth: 0 }}>
+        {labels.map((label, i) => (
+          <View
+            key={label}
+            style={{
+              width: bay,
+              height: depth,
+              borderLeftWidth: line,
+              borderRightWidth: i === labels.length - 1 ? line : 0,
+              borderTopWidth: line,
+              borderColor: color,
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              paddingBottom: 8,
+              gap: 6,
+            }}
+          >
+            {i === free ? (
+              <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: line - 1, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.extrabold, fontSize: 11, color }}>P</Text>
+              </View>
+            ) : null}
+            {showLabels ? <Text style={{ fontFamily: font.extrabold, fontSize: 11, letterSpacing: 0.5, color }}>{label}</Text> : null}
+          </View>
+        ))}
+      </View>
+      {lane ? (
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          {labels.map((label) => (
+            <View key={label} style={{ width: bay - 10, height: line, borderRadius: line, backgroundColor: color }} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// Titik "live" berdenyut, dipakai di banner parkir yang sedang berjalan.
+export function LiveDot({ color = colors.accent, size = 8 }) {
+  const reduced = useReducedMotion();
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) return undefined;
+    const loop = Animated.loop(
+      Animated.timing(pulse, { toValue: 1, duration: 1600, easing: easeOut, useNativeDriver: NATIVE }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, pulse]);
+  const ring = {
+    position: 'absolute',
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    backgroundColor: color,
+    opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }),
+    transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) }],
+  };
+  return (
+    <View style={{ width: size * 2.6, height: size * 2.6, alignItems: 'center', justifyContent: 'center' }}>
+      {reduced ? null : <Animated.View style={ring} />}
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
     </View>
   );
 }
@@ -169,7 +352,7 @@ export function Segmented({ options, value, onChange }) {
             onPress={() => onChange(o.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={[s.segmentItem, active && { backgroundColor: colors.surface }]}
+            style={[s.segmentItem, active && { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong }]}
           >
             <Text style={[s.segmentText, active && { color: colors.ink, fontFamily: font.bold }]}>{o.label}</Text>
           </Pressable>
@@ -241,26 +424,23 @@ export const s = StyleSheet.create({
   field: { marginBottom: 12 },
   label: { fontFamily: font.semibold, fontSize: 13, color: colors.ink, marginBottom: 6 },
   input: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
+    backgroundColor: colors.soft,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    height: 48,
-    fontSize: 15,
-    fontFamily: font.regular,
-    color: colors.ink,
+    height: 52,
   },
   error: { fontFamily: font.medium, color: colors.danger, fontSize: 12, marginTop: 4 },
   btn: { height: 50, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnText: { fontFamily: font.bold, fontSize: 15 },
-  card: { backgroundColor: colors.surface, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border, gap: 8 },
+  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.border, gap: 8 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, alignSelf: 'flex-start' },
   badgeText: { fontFamily: font.bold, fontSize: 12 },
   chip: { height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, justifyContent: 'center' },
   chipText: { fontFamily: font.medium, fontSize: 13, color: colors.ink },
-  segment: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: 12, padding: 4 },
-  segmentItem: { flex: 1, height: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexDirection: 'row', backgroundColor: colors.soft, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: colors.border },
+  segmentItem: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   segmentText: { fontFamily: font.medium, fontSize: 14, color: colors.subtle },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingTop: 10, paddingBottom: 32, gap: 14 },
   empty: { fontFamily: font.regular, textAlign: 'center', color: colors.muted, marginTop: 24 },

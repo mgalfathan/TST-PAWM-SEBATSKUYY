@@ -51,7 +51,7 @@ function LocationSelect({ label, locations, value, onChange, error }) {
           placeholder="Cari gedung"
           placeholderTextColor={colors.muted}
           accessibilityLabel="Cari gedung"
-          style={s.input}
+          style={[s.input, { fontSize: 15, fontFamily: font.regular, color: colors.ink }]}
         />
         <FlatList
           style={{ maxHeight: 360 }}

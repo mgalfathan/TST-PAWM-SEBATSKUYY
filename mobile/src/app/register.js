@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { normalizePlate, validateRegister } from '../services/validators';
 import { Button, Field, FormError, s } from '../components/ui';
@@ -38,27 +38,31 @@ export default function RegisterScreen() {
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <Text style={[s.subtitle, { fontSize: 14, lineHeight: 20, marginBottom: 8 }]}>Satu akun untuk cari slot, reservasi, dan bayar parkir.</Text>
         <FormError message={formError} />
-        <Field label="Nama Lengkap" value={form.name} onChangeText={set('name')} error={errors.name} />
+        <Field label="Nama Lengkap" icon="person-outline" autoComplete="name" value={form.name} onChangeText={set('name')} error={errors.name} />
         <Field
           label="Email"
+          icon="mail-outline"
+          placeholder="nama@email.com"
           value={form.email}
           onChangeText={set('email')}
           autoCapitalize="none"
           keyboardType="email-address"
           error={errors.email}
         />
-        <Field label="Password (Min. 8 Karakter)" value={form.password} onChangeText={set('password')} secureTextEntry error={errors.password} />
-        <Field label="Ulangi Password" value={form.confirm} onChangeText={set('confirm')} secureTextEntry error={errors.confirm} />
+        <Field label="Password (Min. 8 Karakter)" icon="lock-closed-outline" value={form.password} onChangeText={set('password')} secureTextEntry error={errors.password} />
+        <Field label="Ulangi Password" icon="lock-closed-outline" value={form.confirm} onChangeText={set('confirm')} secureTextEntry error={errors.confirm} />
         <Field
           label="Plat Nomor Kendaraan (Opsional)"
+          icon="car-outline"
           value={form.plateNumber}
           onChangeText={set('plateNumber')}
           autoCapitalize="characters"
           placeholder="D 1234 ABC"
           error={errors.plateNumber}
         />
-        <Button title="Daftar" onPress={submit} loading={loading} />
+        <Button title="Buat Akun" onPress={submit} loading={loading} style={{ marginTop: 8 }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

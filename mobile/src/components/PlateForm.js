@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { normalizePlate, validatePlate } from '../services/validators';
-import { Button, Card, Chip, Field, FormError, s } from './ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Button, Chip, Field, FormError, colors, font, gradients, s } from './ui';
 
 export default function PlateForm({ zoneName, intro, submitLabel, onSubmit }) {
   const { user } = useAuth();
@@ -31,14 +33,17 @@ export default function PlateForm({ zoneName, intro, submitLabel, onSubmit }) {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Card>
-        <Text style={s.muted}>Zona</Text>
-        <Text style={s.h2}>{zoneName}</Text>
-        <Text style={s.muted}>{intro}</Text>
-      </Card>
+      <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16, padding: 16, gap: 8, overflow: 'hidden' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name="location" size={16} color={colors.accent} />
+          <Text style={{ fontFamily: font.bold, fontSize: 17, color: '#fff', flex: 1 }}>{zoneName}</Text>
+        </View>
+        <Text style={{ fontFamily: font.regular, fontSize: 13, lineHeight: 19, color: '#E2F4EE' }}>{intro}</Text>
+      </LinearGradient>
       <FormError message={formError} />
       <Field
         label="Plat Nomor Kendaraan"
+        icon="car-outline"
         value={plate}
         onChangeText={setPlate}
         autoCapitalize="characters"

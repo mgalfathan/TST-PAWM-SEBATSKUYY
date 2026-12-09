@@ -2,12 +2,14 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import ApiService from '../../services/ApiService';
 import { rupiah } from '../../services/validators';
 import { clockDuration, dateLabel, estimateCost, humanMinutes, monthLabel, slotLabel, timeOf, useNow } from '../../services/format';
 import PaySheet from '../../components/PaySheet';
-import { Badge, Bar, Button, Card, Empty, FormError, Segmented, Stat, colors, font, s } from '../../components/ui';
+import { Badge, Bar, Button, Card, Empty, FormError, LiveDot, Segmented, Stat, colors, font, gradients, s } from '../../components/ui';
 
 const HOLD_MS = 15 * 60000;
 const statusBadge = {
@@ -18,31 +20,50 @@ const statusBadge = {
   expired: ['Kedaluwarsa', 'muted'],
 };
 
+// Sesi aktif memakai gaya gelap yang sama dengan banner di Beranda.
 function ActiveSession({ session, zoneName, busy, onEnd }) {
   const now = useNow(1000);
   const est = estimateCost(session.startedAt, session.tariffPerHour, now);
+  const tile = { flex: 1, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 };
   return (
-    <Card style={{ gap: 12 }}>
+    <LinearGradient colors={gradients.night} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16, padding: 16, gap: 14, overflow: 'hidden' }}>
       <View style={s.row}>
-        <Badge label="Sesi Parkir Aktif" />
-        <Text style={s.muted}>{session.plateNumber}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <LiveDot />
+          <Text style={{ fontFamily: font.bold, fontSize: 13, color: colors.accent }}>Sesi Parkir Aktif</Text>
+        </View>
+        <View style={{ borderWidth: 1, borderColor: '#3A4843', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
+          <Text style={{ fontFamily: font.semibold, fontSize: 12, color: '#E5EAE8', letterSpacing: 0.5 }}>{session.plateNumber}</Text>
+        </View>
       </View>
-      <View>
-        <Text style={s.h2}>{zoneName}</Text>
-        <Text style={s.bodyStrong}>Slot {slotLabel(session.slotCode)}</Text>
-        <Text style={s.muted}>Mulai {timeOf(session.startedAt)}, tarif terkunci {rupiah(session.tariffPerHour)}/jam</Text>
+      <View style={{ gap: 2 }}>
+        <Text style={{ fontFamily: font.bold, fontSize: 17, color: '#fff' }}>{zoneName}, slot {slotLabel(session.slotCode)}</Text>
+        <Text style={{ fontFamily: font.regular, fontSize: 12, color: '#B9C2BE' }}>
+          Mulai {timeOf(session.startedAt)}, tarif terkunci {rupiah(session.tariffPerHour)}/jam
+        </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Stat label="Durasi" value={clockDuration(now - new Date(session.startedAt).getTime())} color={colors.primary} />
-        <Stat label="Estimasi Biaya" value={rupiah(est.amount)} />
+        <View style={tile}>
+          <Text style={{ fontFamily: font.regular, fontSize: 11, color: '#B9C2BE' }}>Durasi</Text>
+          <Text style={{ fontFamily: font.extrabold, fontSize: 22, color: '#fff', fontVariant: ['tabular-nums'] }}>
+            {clockDuration(now - new Date(session.startedAt).getTime())}
+          </Text>
+        </View>
+        <View style={tile}>
+          <Text style={{ fontFamily: font.regular, fontSize: 11, color: '#B9C2BE' }}>Estimasi Biaya</Text>
+          <Text style={{ fontFamily: font.extrabold, fontSize: 22, color: colors.accent, fontVariant: ['tabular-nums'] }}>{rupiah(est.amount)}</Text>
+        </View>
       </View>
       {est.nextHourIn <= 60 && (
-        <Text style={{ fontFamily: font.medium, fontSize: 12, color: colors.warning }}>
-          Masuk jam ke-{est.hours + 1} dalam {est.nextHourIn} menit (+{rupiah(session.tariffPerHour)})
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="time-outline" size={14} color="#FFD45C" />
+          <Text style={{ fontFamily: font.medium, fontSize: 12, color: '#FFD45C' }}>
+            Masuk jam ke-{est.hours + 1} dalam {est.nextHourIn} menit (+{rupiah(session.tariffPerHour)})
+          </Text>
+        </View>
       )}
-      <Button title="Akhiri Parkir & Bayar" variant="dark" loading={busy} onPress={onEnd} />
-    </Card>
+      <Button title="Akhiri Parkir & Bayar" variant="accent" loading={busy} onPress={onEnd} />
+    </LinearGradient>
   );
 }
 
