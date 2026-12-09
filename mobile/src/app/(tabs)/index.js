@@ -1,6 +1,6 @@
 // Beranda: sesi aktif, kondisi udara, cari dan saring zona parkir.
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, FlatList, Platform, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -11,7 +11,8 @@ import ApiService from '../../services/ApiService';
 import { rupiah } from '../../services/validators';
 import { CAMPUS_ZONES, REFERENCE, clockDuration, distanceKm, estimateCost, km, slotLabel, timeOf, useNow } from '../../services/format';
 import AirQualityCard from '../../components/AirQualityCard';
-import { Bar, Card, Empty, FormError, LiveDot, PressableScale, SectionTitle, colors, font, gradients, occupancyColor, occupancySoft, s } from '../../components/ui';
+import Reveal from '../../components/Reveal';
+import { Badge, Bar, Card, CountUp, Empty, FormError, LiveDot, ParkingMarks, Pop, PressableScale, SectionTitle, colors, font, gradients, occupancyStatus, s } from '../../components/ui';
 
 const HOLD_MS = 15 * 60000;
 
@@ -24,6 +25,20 @@ const FILTERS = [
 ];
 
 function Shortcut({ item, active, onPress }) {
+  // Ubin yang baru dipilih memantul sekali, jadi perubahan filter terasa.
+  const bounce = useRef(new Animated.Value(1)).current;
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return undefined;
+    }
+    if (!active) return undefined;
+    bounce.setValue(0.82);
+    const animation = Animated.spring(bounce, { toValue: 1, friction: 4, tension: 160, useNativeDriver: Platform.OS !== 'web' });
+    animation.start();
+    return () => animation.stop();
+  }, [active, bounce]);
   return (
     <PressableScale
       onPress={onPress}
@@ -33,8 +48,9 @@ function Shortcut({ item, active, onPress }) {
       containerStyle={{ flex: 1 }}
       style={{ alignItems: 'center', gap: 6 }}
     >
-      <View
+      <Animated.View
         style={{
+          transform: [{ scale: bounce }],
           width: 52,
           height: 52,
           borderRadius: 16,
@@ -44,7 +60,7 @@ function Shortcut({ item, active, onPress }) {
         }}
       >
         <Ionicons name={active ? item.icon : `${item.icon}-outline`} size={24} color={active ? '#fff' : item.fg} />
-      </View>
+      </Animated.View>
       <Text style={{ fontFamily: active ? font.bold : font.medium, fontSize: 12, color: active ? colors.ink : colors.subtle }}>{item.label}</Text>
     </PressableScale>
   );
@@ -124,48 +140,42 @@ function ActiveBanner({ session, reservation, zoneName, onPress }) {
   return null;
 }
 
-// Kartu zona: jumlah slot kosong dibuat besar di kiri supaya bisa dipindai cepat.
-function ZoneCard({ zone, onPress }) {
-  const color = occupancyColor(zone.occupancyRate);
+function ZoneCard({ zone, onPress, delay = 0 }) {
+  const { color, background, label, tone } = occupancyStatus(zone.occupancyRate);
   const full = zone.freeSlots === 0;
-  const up = zone.baseTariff && zone.tariffPerHour > zone.baseTariff;
-  const down = zone.baseTariff && zone.tariffPerHour < zone.baseTariff;
-  const trend = up ? 'Naik, Sedang Ramai' : down ? 'Lebih Murah, Sepi' : null;
+  const higherTariff = zone.baseTariff && zone.tariffPerHour > zone.baseTariff;
+  const lowerTariff = zone.baseTariff && zone.tariffPerHour < zone.baseTariff;
+  const tariffNote = higherTariff ? 'Tarif Naik' : lowerTariff ? 'Tarif Turun' : null;
   const meta = [zone.district, km(zone.distance), zone.kind === 'off_street' ? 'gedung parkir' : 'tepi jalan'].filter(Boolean).join(', ');
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`${zone.name}, ${full ? 'penuh' : `${zone.freeSlots} slot kosong`}, ${rupiah(zone.tariffPerHour)} per jam`}
+      accessibilityLabel={`${zone.name}, ${full ? 'penuh' : `${zone.freeSlots} slot kosong`}, ${rupiah(zone.tariffPerHour)} per jam, ${label}${tariffNote ? `, ${tariffNote}` : ''}`}
       style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}
     >
-      {/* Kotak angka digambar seperti petak parkir: garis di tiga sisi, terbuka di bawah. */}
-      <View style={{ width: 64, borderTopLeftRadius: 10, borderTopRightRadius: 10, borderWidth: 2.5, borderBottomWidth: 0, borderColor: color, backgroundColor: occupancySoft(zone.occupancyRate), alignItems: 'center', justifyContent: 'center', paddingVertical: 8 }}>
-        <Text style={{ fontFamily: font.extrabold, fontSize: 26, lineHeight: 30, color, fontVariant: ['tabular-nums'] }}>{zone.freeSlots}</Text>
-        <Text style={{ fontFamily: font.semibold, fontSize: 11, color: full ? colors.danger : colors.muted }}>{full ? 'Penuh' : 'Kosong'}</Text>
+      <View style={{ width: 72, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 2, borderBottomWidth: 0, borderColor: color, backgroundColor: background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 10 }}>
+        <CountUp value={zone.freeSlots} delay={delay + 150} style={{ fontFamily: font.extrabold, fontSize: 32, lineHeight: 38, color, fontVariant: ['tabular-nums'] }} />
+        <Text style={{ fontFamily: font.bold, fontSize: 11, color: full ? colors.danger : colors.ink, textAlign: 'center' }}>{full ? 'Penuh' : 'Slot Kosong'}</Text>
       </View>
-      <View style={{ flex: 1, gap: 8 }}>
+      <View style={{ flex: 1, gap: 8, minWidth: 0 }}>
         <View style={[s.row, { alignItems: 'flex-start' }]}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: font.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{zone.name}</Text>
-            <Text style={s.muted} numberOfLines={1}>{meta}</Text>
+            <Text style={s.bodyStrong}>{zone.name}</Text>
+            <Text style={s.muted}>{meta}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.borderStrong} style={{ marginTop: 2 }} />
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} accessible={false} />
         </View>
-        <Bar value={zone.occupancyRate} color={color} />
-        <View style={s.row}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>
             {rupiah(zone.tariffPerHour)}
             <Text style={{ fontFamily: font.medium, fontSize: 12, color: colors.muted }}>/jam</Text>
           </Text>
-          {trend ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: up ? colors.warningSoft : colors.primarySoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Ionicons name={up ? 'trending-up' : 'trending-down'} size={12} color={up ? colors.warning : colors.primary} />
-              <Text style={{ fontFamily: font.semibold, fontSize: 11, color: up ? colors.warning : colors.primary }}>{trend}</Text>
-            </View>
-          ) : (
-            <Text style={s.muted}>{Math.round(zone.occupancyRate * 100)}% terisi dari {zone.totalSlots}</Text>
-          )}
+          <Badge label={label} tone={tone} />
         </View>
+        <Bar value={zone.occupancyRate} color={color} delay={delay + 150} />
+        <Text style={s.muted}>
+          {Math.round(zone.occupancyRate * 100)}% terisi dari {zone.totalSlots} slot{tariffNote ? `, ${tariffNote.toLowerCase()}` : ''}
+        </Text>
       </View>
     </Card>
   );
@@ -183,8 +193,10 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Spinner hanya untuk muat pertama dan tarik-untuk-refresh. Saat halaman dibuka lagi, data diperbarui diam-diam.
+  const loaded = useRef(false);
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    if (!(quiet && loaded.current)) setLoading(true);
     setError('');
     try {
       const [z, sess, res] = await Promise.all([
@@ -198,13 +210,14 @@ export default function HomeScreen() {
     } catch (e) {
       setError(e.message);
     } finally {
+      loaded.current = true;
       setLoading(false);
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load({ quiet: true });
       // Header Beranda berwarna gelap, jadi ikon status bar dibuat terang selama layar ini tampil.
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');
@@ -232,7 +245,7 @@ export default function HomeScreen() {
         data={shown}
         keyExtractor={(z) => z.id}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#fff" progressViewOffset={insets.top} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load()} tintColor="#fff" progressViewOffset={insets.top} />}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             {/* Hijau di atas memudar pelan ke putih, jadi tidak ada batas atau sudut yang terlihat di balik kartu pintasan. */}
@@ -243,7 +256,20 @@ export default function HomeScreen() {
               end={{ x: 0, y: 1 }}
               style={{ marginHorizontal: -16, paddingHorizontal: 16, paddingTop: insets.top + 14, paddingBottom: 72, gap: 16, overflow: 'hidden' }}
             >
-              <View style={s.row}>
+              <ParkingMarks
+                color="rgba(255,255,255,0.12)"
+                highlightColor={colors.accent}
+                labels={['A01', 'A02', 'A03']}
+                free={0}
+                bay={36}
+                depth={58}
+                line={2}
+                top={insets.top - 2}
+                right={-4}
+                showLabels={false}
+                arrive
+              />
+              <Reveal style={s.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: font.medium, fontSize: 13, color: '#E2F4EE' }}>Halo, {user?.name || 'Pengendara'}</Text>
                   <Text style={[s.display, { color: '#fff' }]}>Mau Parkir di Mana?</Text>
@@ -256,7 +282,7 @@ export default function HomeScreen() {
                 >
                   <Text style={{ fontFamily: font.bold, fontSize: 17, color: colors.ink }}>{(user?.name || 'P')[0].toUpperCase()}</Text>
                 </Pressable>
-              </View>
+              </Reveal>
 
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 14, height: 48 }}>
                 <Ionicons name="search" size={18} color={colors.primary} />
@@ -292,12 +318,18 @@ export default function HomeScreen() {
                 elevation: 4,
               }}
             >
-              {FILTERS.map((f) => (
-                <Shortcut key={f.value} item={f} active={filter === f.value} onPress={() => setFilter(f.value)} />
+              {FILTERS.map((f, i) => (
+                <Pop key={f.value} delay={120 + i * 70} style={{ flex: 1 }}>
+                  <Shortcut item={f} active={filter === f.value} onPress={() => setFilter(f.value)} />
+                </Pop>
               ))}
             </View>
 
-            <ActiveBanner session={session} reservation={reservation} zoneName={zoneName} onPress={() => router.push('/activity')} />
+            {session || reservation ? (
+              <Reveal delay={200}>
+                <ActiveBanner session={session} reservation={reservation} zoneName={zoneName} onPress={() => router.push('/activity')} />
+              </Reveal>
+            ) : null}
 
             <AirQualityCard
               lat={airZone ? airZone.location.lat : REFERENCE.lat}
@@ -310,7 +342,11 @@ export default function HomeScreen() {
           </View>
         }
         ListEmptyComponent={!loading ? <Empty text={query ? 'Tidak ada zona yang cocok.' : 'Belum ada zona yang bisa ditampilkan.'} /> : null}
-        renderItem={({ item }) => <ZoneCard zone={item} onPress={() => router.push(`/zone/${item.id}`)} />}
+        renderItem={({ item, index }) => (
+          <Reveal delay={(index < 8 ? 250 + index * 70 : 200)}>
+            <ZoneCard zone={item} delay={(index < 8 ? 250 + index * 70 : 200)} onPress={() => router.push(`/zone/${item.id}`)} />
+          </Reveal>
+        )}
       />
     </View>
   );

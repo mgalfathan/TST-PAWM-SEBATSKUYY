@@ -40,11 +40,16 @@ export const gradients = {
   headerFade: ['#063F35', '#0A6654', '#2B8571', '#79BCAD', '#CDE8E0', '#FFFFFF'],
 };
 
-// Latar lembut sesuai tingkat okupansi (pasangan dari occupancyColor).
-export function occupancySoft(rate) {
-  if (rate >= 0.8) return colors.dangerSoft;
-  if (rate >= 0.5) return colors.warningSoft;
-  return colors.successSoft;
+const occupancy = {
+  success: { label: 'Lega', tone: 'success', color: colors.success, background: colors.successSoft },
+  warning: { label: 'Sedang', tone: 'warning', color: colors.warning, background: colors.warningSoft },
+  danger: { label: 'Ramai', tone: 'danger', color: colors.danger, background: colors.dangerSoft },
+};
+
+export function occupancyStatus(rate) {
+  if (rate >= 0.8) return occupancy.danger;
+  if (rate >= 0.5) return occupancy.warning;
+  return occupancy.success;
 }
 
 export const font = {
@@ -55,11 +60,12 @@ export const font = {
   extrabold: 'PlusJakartaSans_800ExtraBold',
 };
 
-// Warna okupansi: lega (teal), sedang (amber), ramai (oranye bata).
 export function occupancyColor(rate) {
-  if (rate >= 0.8) return colors.danger;
-  if (rate >= 0.5) return colors.warning;
-  return colors.success;
+  return occupancyStatus(rate).color;
+}
+
+export function occupancySoft(rate) {
+  return occupancyStatus(rate).background;
 }
 
 // Kolom isian: latar abu lembut, garis teal saat aktif, ikon opsional, dan tombol lihat password.
@@ -115,14 +121,24 @@ const btnVariants = {
 const NATIVE = Platform.OS !== 'web';
 const easeOut = Easing.out(Easing.cubic);
 
-export function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+// Nilai terakhir yang diketahui, supaya layar yang dibuka berikutnya tidak perlu menunggu jawaban HP dulu.
+let knownReducedMotion = null;
+export function reducedMotionKnown() {
+  return knownReducedMotion;
+}
+
+export function useReducedMotion(initialValue = false) {
+  const [reduced, setReduced] = useState(knownReducedMotion ?? initialValue);
   useEffect(() => {
     let alive = true;
+    const update = (v) => {
+      knownReducedMotion = !!v;
+      if (alive) setReduced(!!v);
+    };
     AccessibilityInfo.isReduceMotionEnabled?.()
-      .then((v) => alive && setReduced(!!v))
+      .then(update)
       .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduced);
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', update);
     return () => {
       alive = false;
       sub?.remove?.();
@@ -217,18 +233,29 @@ export function Chip({ label, active, onPress }) {
   );
 }
 
-// Bar terisi pelan dari nilai sebelumnya ke nilai baru.
-export function Bar({ value, color, height = 6, track = '#E6ECE9' }) {
+// Bar terisi dari kosong saat pertama tampil, lalu bergeser pelan kalau nilainya berubah.
+export function Bar({ value, color, height = 6, track = '#E6ECE9', delay = 0 }) {
   const target = Math.max(0, Math.min(1, value || 0));
-  const reduced = useReducedMotion();
-  const anim = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion(false);
+  const anim = useRef(new Animated.Value(knownReducedMotion ? target : 0)).current;
+  const first = useRef(true);
   useEffect(() => {
     if (reduced) {
       anim.setValue(target);
-      return;
+      return undefined;
     }
-    Animated.timing(anim, { toValue: target, duration: 650, easing: easeOut, useNativeDriver: false }).start();
-  }, [target, reduced, anim]);
+    const intro = first.current;
+    first.current = false;
+    const animation = Animated.timing(anim, {
+      toValue: target,
+      delay: intro ? delay : 0,
+      duration: intro ? 800 : 320,
+      easing: easeOut,
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [target, reduced, anim, delay]);
   const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
     <View
@@ -241,10 +268,101 @@ export function Bar({ value, color, height = 6, track = '#E6ECE9' }) {
   );
 }
 
+// Angka yang menghitung naik dari 0 ke nilai sebenarnya. Pembaca layar langsung mendapat nilai akhir.
+export function CountUp({ value, style, duration = 800, delay = 0 }) {
+  const target = Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0;
+  const reduced = useReducedMotion(false);
+  const [shown, setShown] = useState(knownReducedMotion ? target : 0);
+  const anim = useRef(new Animated.Value(0)).current;
+  const from = useRef(0);
+  useEffect(() => {
+    if (reduced || target === from.current) {
+      from.current = target;
+      setShown(target);
+      return undefined;
+    }
+    anim.setValue(from.current);
+    const id = anim.addListener(({ value: v }) => setShown(Math.round(v)));
+    const animation = Animated.timing(anim, { toValue: target, delay, duration, easing: easeOut, useNativeDriver: false });
+    animation.start(() => {
+      from.current = target;
+      setShown(target);
+    });
+    return () => {
+      animation.stop();
+      anim.removeListener(id);
+      from.current = target;
+    };
+  }, [target, reduced, anim, delay, duration]);
+  return <Text style={style} accessibilityLabel={String(target)}>{shown}</Text>;
+}
+
+// Muncul dengan pantulan kecil (skala + pudar). Dipakai untuk ubin pintasan, petak slot, dan centang sukses.
+export function Pop({ children, style, delay = 0, from = 0.6, ...rest }) {
+  const reduced = useReducedMotion(false);
+  const progress = useRef(new Animated.Value(knownReducedMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) {
+      progress.setValue(1);
+      return undefined;
+    }
+    const animation = Animated.spring(progress, { toValue: 1, delay, friction: 6, tension: 120, useNativeDriver: NATIVE });
+    animation.start();
+    return () => animation.stop();
+  }, [reduced, progress, delay]);
+  return (
+    <Animated.View
+      {...rest}
+      style={[
+        style,
+        {
+          opacity: progress.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+          transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [from, 1] }) }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+// Centang sukses: lingkaran meletup lalu cincin memudar keluar sekali.
+export function SuccessBurst({ color = colors.success, size = 28 }) {
+  const reduced = useReducedMotion(false);
+  const ring = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) return undefined;
+    const animation = Animated.timing(ring, { toValue: 1, delay: 120, duration: 700, easing: easeOut, useNativeDriver: NATIVE });
+    animation.start();
+    return () => animation.stop();
+  }, [reduced, ring]);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {reduced ? null : (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderWidth: 2,
+            borderColor: color,
+            opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }),
+            transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.8, 2.2] }) }],
+          }}
+        />
+      )}
+      <Pop from={0.2}>
+        <Ionicons name="checkmark-circle" size={size} color={color} accessible={false} />
+      </Pop>
+    </View>
+  );
+}
+
 // Motif ParkirIn: marka petak parkir dilihat dari atas. Petak berbentuk U dengan nomor slot dicat
 // di mulut petak, satu petak bertanda P (kosong), lalu garis jalur putus-putus di bawahnya.
 // Dipasang samar di pojok kanan atas permukaan berwarna. Induknya harus overflow: 'hidden'.
-export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01', 'A02', 'A03', 'A04'], free = 2, bay = 48, depth = 78, line = 3, right = -10, top = -8, lane = true, showLabels = true }) {
+export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01', 'A02', 'A03', 'A04'], free = 2, highlightColor, bay = 48, depth = 78, line = 3, right = -10, top = -8, lane = true, showLabels = true, arrive = false }) {
   return (
     <View
       pointerEvents="none"
@@ -270,9 +388,13 @@ export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01'
             }}
           >
             {i === free ? (
-              <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: line - 1, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.extrabold, fontSize: 11, color }}>P</Text>
-              </View>
+              arrive ? (
+                <ArrivingCar distance={depth + 24} color={highlightColor || color} />
+              ) : (
+                <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: line - 1, borderColor: highlightColor || color, backgroundColor: highlightColor, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: font.extrabold, fontSize: 11, color: highlightColor ? colors.ink : color }}>P</Text>
+                </View>
+              )
             ) : null}
             {showLabels ? <Text style={{ fontFamily: font.extrabold, fontSize: 11, letterSpacing: 0.5, color }}>{label}</Text> : null}
           </View>
@@ -285,6 +407,52 @@ export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01'
           ))}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// Mobil masuk ke petak kosong dari jalur di bawahnya, lalu tanda P meletup di atasnya. Main sekali.
+function ArrivingCar({ distance, color }) {
+  const reduced = useReducedMotion(false);
+  const drive = useRef(new Animated.Value(knownReducedMotion ? 1 : 0)).current;
+  const badge = useRef(new Animated.Value(knownReducedMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) {
+      drive.setValue(1);
+      badge.setValue(1);
+      return undefined;
+    }
+    const animation = Animated.sequence([
+      Animated.timing(drive, { toValue: 1, delay: 350, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }),
+      Animated.spring(badge, { toValue: 1, friction: 5, tension: 140, useNativeDriver: NATIVE }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [reduced, drive, badge]);
+  return (
+    <View style={{ alignItems: 'center', gap: 3 }}>
+      <Animated.View
+        style={{
+          width: 18,
+          height: 18,
+          borderRadius: 5,
+          backgroundColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: badge.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+          transform: [{ scale: badge.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
+        }}
+      >
+        <Text style={{ fontFamily: font.extrabold, fontSize: 10, color: colors.ink }}>P</Text>
+      </Animated.View>
+      <Animated.View
+        style={{
+          opacity: drive.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }),
+          transform: [{ translateY: drive.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
+        }}
+      >
+        <Ionicons name="car-sport" size={22} color={color} />
+      </Animated.View>
     </View>
   );
 }

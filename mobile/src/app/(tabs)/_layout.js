@@ -9,6 +9,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Pindah tab: layar bergeser sedikit ke kiri/kanan sambil memudar.
+        animation: 'shift',
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 11 },
