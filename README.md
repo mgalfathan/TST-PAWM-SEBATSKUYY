@@ -1,18 +1,32 @@
-# ParkirIn Microservice
+# ParkirIn
 
-Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Aplikasi Web & Mobile (Tugas 2 dan 3)
+**Layanan parkir pintar Kota Bandung**: slot kosong per zona, tarif dinamis, reservasi, sesi parkir, dan pembayaran dalam satu aplikasi.
 
-ParkirIn adalah layanan parkir pintar kota (topik Smart City). Repositori ini berisi microservice inti yang berjalan di STB, gateway Nginx, Cloudflare Tunnel, dan aplikasi mobile Expo.
+Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Aplikasi Web & Mobile, topik Smart City. Repositori ini berisi microservice inti yang berjalan di STB, gateway Nginx, konfigurasi Cloudflare Tunnel, dan aplikasi mobile Expo.
 
 | Item | Nilai |
 | --- | --- |
-| Kelompok | Sebatskuy |
-| Anggota | Muhammad Ghiffary Alfathan (18224084) & Muhammad Arkan Dhaifullah (18224116) |
-| URL publik | `https://sebatskuy.stei.site` (domain kelas K02) dan `https://sebatskuy.site` (cadangan) |
+| Kelompok | Sebatskuy (K02) |
+| Anggota | Muhammad Ghiffary Alfathan (18224084), Backend & Bisnis<br>Muhammad Arkan Dhaifullah (18224116), Mobile Developer |
+| URL publik | `https://sebatskuy.stei.site` (domain kelas K02), cadangan `https://sebatskuy.site` |
+| Base URL API | `https://sebatskuy.stei.site/api` |
 | Dokumentasi API | [`/api/docs`](https://sebatskuy.stei.site/api/docs) (Swagger UI), [`/api/openapi.yaml`](https://sebatskuy.stei.site/api/openapi.yaml) |
 | Akun uji | `driver@parkirin.id` / `parkirin123` (pengendara), `petugas@parkirin.id` / `parkirin123` (petugas) |
-| Base URL API | `https://sebatskuy.stei.site/api` |
-| Repositori | [github.com/mgalfathan/TST-PAWM-SEBATSKUYY](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY) |
+| Aplikasi Android | APK di [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases) |
+| Video demo | <link YouTube> |
+
+## Daftar isi
+
+1. [Arsitektur](#1-arsitektur)
+2. [Cara mendapat akses](#2-cara-mendapat-akses)
+3. [Daftar endpoint](#3-daftar-endpoint)
+4. [Contoh request](#4-contoh-request)
+5. [Deploy di STB](#5-deploy-di-stb)
+6. [Menjalankan secara lokal](#6-menjalankan-secara-lokal)
+7. [Struktur repositori](#7-struktur-repositori)
+8. [Batasan](#8-batasan)
+9. [Integrasi dengan kelompok lain (Tugas 3)](#9-integrasi-dengan-kelompok-lain-tugas-3)
+10. [Dokumen pengumpulan](#10-dokumen-pengumpulan)
 
 ## 1. Arsitektur
 
@@ -33,7 +47,7 @@ ParkirIn adalah layanan parkir pintar kota (topik Smart City). Repositori ini be
  Cadangan: https://sebatskuy.site -> container tunnel (profile token) -> gateway:80
 ```
 
-Semua container berjalan di STB (Armbian + Docker) lewat `docker-compose.yml`. STB hanya menjalankan microservice. Integrasi dengan API kelompok lain (Tugas 3) ada di aplikasi mobile, lihat bagian 9.
+Semua container berjalan di STB (Armbian + Docker) lewat `docker-compose.yml`. STB hanya menjalankan microservice. Integrasi dengan API kelompok lain (Tugas 3) ada di aplikasi mobile, lihat [bagian 9](#9-integrasi-dengan-kelompok-lain-tugas-3).
 
 | Container | Image | Batas memori | Batas CPU | Fungsi |
 | --- | --- | --- | --- | --- |
@@ -109,6 +123,8 @@ Semua endpoint diawali base URL `https://sebatskuy.stei.site` (cadangan `https:/
 
 | Method | Endpoint | Auth | Keterangan |
 | --- | --- | --- | --- |
+| GET | `/` | Publik | Halaman depan (HTML) |
+| GET | `/api` | Publik | Info layanan dan daftar endpoint (JSON) |
 | GET | `/api/health` | Publik | Status service |
 | GET | `/api/docs` | Publik | Swagger UI |
 | GET | `/api/openapi.yaml` | Publik | Spesifikasi OpenAPI 3.0 |
@@ -287,28 +303,61 @@ Perintah berguna:
 | `docker compose --profile quick down -v` | Hapus container dan data (reset ke data awal) |
 | `docker compose cp core-service:/data/db.json ./backup/db-$(date +%F).json` | Backup database (lakukan berkala) |
 
-## 6. Menjalankan tanpa Docker (pengembangan)
+## 6. Menjalankan secara lokal
+
+Backend (Node.js 20 ke atas):
 
 ```bash
 cd core-service
 npm install
-npm test         # 9 tes end-to-end
-npm run dev      # http://localhost:3000
+npm test         # tes end-to-end API (node:test)
+npm run dev      # http://localhost:3000, buka /api/docs untuk Swagger
 ```
+
+Aplikasi mobile:
+
+```bash
+cd mobile
+npm install
+cp .env.example .env     # URL API ParkirIn, JamHijau, dan Dine-N-Dash
+npx expo start           # scan QR dengan Expo Go, atau tekan w untuk web
+npm test                 # tes Jest: validasi form, adapter partner, cache, timeout, layar
+```
+
+Detail aplikasi mobile (fitur per layar, build APK) ada di [`mobile/README.md`](mobile/README.md).
 
 ## 7. Struktur repositori
 
 ```
 TST-PAWM-SEBATSKUYY/
-  docker-compose.yml
-  .env.example
-  gateway/nginx.conf
-  core-service/
-    Dockerfile
-    src/server.js, config.js, db.js, auth.js, domain.js, errors.js
-    src/routes/auth.js, zones.js, parking.js, enforcement.js, public.js
-    test/api.test.js
-  mobile/            (aplikasi Expo, lihat mobile/README.md)
+├── README.md                  dokumen ini (Tugas 2)
+├── README.pdf                 versi PDF README untuk pengumpulan Tugas 2
+├── README.txt                 dokumen integrasi Tugas 3 (ParkirIn+)
+├── docker-compose.yml         core-service, gateway, tunnel (profile quick / token)
+├── .env.example               contoh konfigurasi, salin ke .env
+├── gateway/
+│   └── nginx.conf             reverse proxy + rate limit
+├── core-service/              microservice Node.js + Express
+│   ├── Dockerfile
+│   ├── openapi.yaml           spesifikasi API (disajikan di /api/docs)
+│   ├── src/
+│   │   ├── server.js          entry point, routing, error handler
+│   │   ├── domain.js          aturan tarif dinamis dan biaya
+│   │   ├── db.js, seedData.js penyimpanan JSON + data awal 8 zona Bandung
+│   │   ├── auth.js            JWT dan cek peran
+│   │   ├── apiKeys.js         API key per kelompok + rate limit
+│   │   ├── simulator.js       simulasi sensor okupansi
+│   │   ├── landing.js         halaman depan di /
+│   │   └── routes/            auth, zones, parking, enforcement, public
+│   └── test/api.test.js
+├── mobile/                    aplikasi Expo (React Native)
+│   ├── src/app/               layar (Expo Router)
+│   ├── src/components/        komponen UI
+│   ├── src/services/          ApiService + adapter JamHijau dan Dine-N-Dash
+│   └── __tests__/             tes Jest
+└── docs/
+    ├── INTEGRATION_GUIDE.md   panduan integrasi untuk kelompok lain
+    └── Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf
 ```
 
 ## 8. Batasan
@@ -320,7 +369,7 @@ TST-PAWM-SEBATSKUYY/
 
 ## 9. Integrasi dengan kelompok lain (Tugas 3)
 
-Layanan baru **ParkirIn+ : Parkir Sehat dan Tepat Waktu** menggabungkan ParkirIn dengan dua kelompok lain. Layanan integrasi berjalan di aplikasi mobile (bukan di STB). Detail teknis di `README.txt` dan `INTEGRATION_GUIDE.md`.
+Layanan baru **ParkirIn+ : Parkir Sehat dan Tepat Waktu** menggabungkan ParkirIn dengan dua kelompok lain. Layanan integrasi berjalan di aplikasi mobile (bukan di STB). Detail teknis di [`README.txt`](README.txt) dan [`docs/INTEGRATION_GUIDE.md`](docs/INTEGRATION_GUIDE.md).
 
 ### Kesepakatan tertulis
 
@@ -337,7 +386,7 @@ Layanan baru **ParkirIn+ : Parkir Sehat dan Tepat Waktu** menggabungkan ParkirIn
 | Kelompok | Endpoint ParkirIn | Format data | Batas pemanggilan | Kontak |
 | --- | --- | --- | --- | --- |
 | Dine-N-Dash | `GET https://sebatskuy.stei.site/api/public/availability?near=lat,lng&radiusKm=2` (lewat adapter `GET /api/mobility/external/parking-availability` mereka) | JSON `v1`: `zoneId`, `name`, `lat`, `lng`, `freeSlots`, `totalSlots`, `tariffPerHour` (IDR/jam), `distanceKm` | 30/menit per IP tanpa key, 120/menit dengan API key (`X-API-Key`) | Fathan (PIC backend), GitHub Issue repo ini |
-| JamHijau (fah) | Endpoint yang sama, untuk zona parkir dekat lokasi aktivitas | Sama | Sama | Fathan (PIC backend), GitHub Issue repo ini |
+| JamHijau (kelompok fah, K02) | `GET https://sebatskuy.stei.site/api/public/availability?near=lat,lng&radiusKm=2`, dipakai di fitur parkir terdekat pada layar Detail Rencana aplikasi mereka | Sama | Sama | Fathan (PIC backend), GitHub Issue repo ini |
 
 API key per kelompok diterbitkan admin lewat `POST /api/admin/api-keys` dan dikirim lewat kanal pribadi. Pemanggilan per key tercatat di `GET /api/admin/api-keys`.
 
@@ -347,5 +396,16 @@ Setiap kartu partner di aplikasi dimuat terpisah dengan timeout, cache, dan pesa
 
 ### Bukti
 
-Screenshot dan log pemanggilan ada di `README.txt` (bagian Bukti) dan ditunjukkan di video.
+Log pemanggilan live, daftar tes otomatis, dan screenshot ada di [`README.txt`](README.txt) bagian 6, dan ditunjukkan di video demo.
 
+## 10. Dokumen pengumpulan
+
+| Dokumen | Lokasi |
+| --- | --- |
+| URL microservice | `https://sebatskuy.stei.site/api` |
+| README Tugas 2 | [`README.md`](README.md), [`README.pdf`](README.pdf) |
+| README Tugas 3 | [`README.txt`](README.txt) |
+| Panduan integrasi | [`docs/INTEGRATION_GUIDE.md`](docs/INTEGRATION_GUIDE.md) |
+| Dokumentasi aplikasi | [`docs/Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf`](docs/Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf) |
+| APK Android | [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases) |
+| Video demo | <link YouTube> |

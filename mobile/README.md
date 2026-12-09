@@ -61,20 +61,30 @@ Scan QR dengan Expo Go (Android/iOS), atau tekan `w` untuk versi web.
 | --- | --- | --- |
 | driver@parkirin.id | parkirin123 | Pengendara |
 | petugas@parkirin.id | parkirin123 | Petugas Dishub |
-| admin@parkirin.id | parkirin123 | Admin kota |
+| admin@parkirin.id | diatur lewat `ADMIN_PASSWORD` di `.env` server | Admin kota |
 
 ## Struktur
 
 ```
 src/
-  app/                 rute Expo Router (setiap file = layar)
-    _layout.js         Stack + proteksi login
-    login.js, register.js, reserve.js, checkin.js
-    zone/[id].js
-    (tabs)/_layout.js  Tabs
-    (tabs)/index.js, activity.js, profile.js
-  services/ApiService.js, storage.js, validators.js
+  app/                    rute Expo Router (setiap file = layar)
+    _layout.js            Stack + proteksi login
+    login.js, register.js
+    reserve.js, checkin.js
+    meal.js               Parkir & Makan
+    zone/[id].js          Detail Zona
+    (tabs)/_layout.js     Tabs
+    (tabs)/index.js       Beranda
+    (tabs)/activity.js    Aktivitas
+    (tabs)/profile.js     Profil
+  components/             ui.js, PlateForm.js, PaySheet.js, AirQualityCard.js, NearbyFoodCard.js
+  services/
+    ApiService.js         satu pintu semua panggilan API
+    http.js, cache.js     timeout, format error, cache data terakhir
+    jamhijau.js           adapter JamHijau
+    dinendash.js          adapter Dine-N-Dash (dinendashMock.js hanya untuk pengembangan offline)
+    storage.js, validators.js, format.js
   context/AuthContext.js
-  components/ui.js, PlateForm.js
   config.js
+__tests__/                tes Jest
 ```

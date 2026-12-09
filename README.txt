@@ -53,6 +53,7 @@ Alur pakai:
      |-- HTTPS --> tandaihadir.stei.site/api    Dine-N-Dash
 
   [Dine-N-Dash] --HTTPS--> sebatskuy.stei.site/api/public/availability   (timbal balik)
+  [JamHijau]    --HTTPS--> sebatskuy.stei.site/api/public/availability   (timbal balik)
 
 Sesuai aturan tugas, STB hanya menjalankan microservice (core-service, gateway Nginx,
 cloudflared). Layanan integrasi digabung ke aplikasi mobile. Kedua API partner
@@ -100,8 +101,9 @@ c) API ParkirIn untuk kelompok lain
                 jarak dalam km
    Auth       : tanpa auth, atau X-API-Key (satu key per kelompok)
    Batas      : tanpa key 30 permintaan/menit per IP, dengan key 120 permintaan/menit
-   Dokumen    : INTEGRATION_GUIDE.md, /api/docs, akun uji driver@parkirin.id
+   Dokumen    : docs/INTEGRATION_GUIDE.md, /api/docs, akun uji driver@parkirin.id
    Dipakai    : Dine-N-Dash, lewat adapter GET /api/mobility/external/parking-availability
+                JamHijau (fah), fitur parkir terdekat di layar Detail Rencana
    Kontak     : Fathan (PIC backend), GitHub Issue repositori ini
 
 
