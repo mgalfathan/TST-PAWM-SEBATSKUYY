@@ -23,6 +23,20 @@ async function call(method, url, { token, body, headers = {} } = {}) {
   return { status: res.status, body: await res.json() };
 }
 
+test('halaman depan HTML di / dan info JSON di /api', async () => {
+  const root = base.replace(/\/api$/, '');
+  const page = await fetch(root + '/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  const html = await page.text();
+  assert.match(html, /ParkirIn/);
+  assert.match(html, /Layanan Aktif/);
+  assert.match(html, /href="\/api\/docs"/);
+  const info = await call('GET', '');
+  assert.equal(info.status, 200);
+  assert.equal(info.body.status, 'online');
+});
+
 let driver;
 let officer;
 
