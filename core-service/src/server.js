@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const YAML = require('yaml');
 const swaggerUi = require('swagger-ui-express');
+const { renderLanding } = require('./landing');
 
 const openapiText = fs.readFileSync(path.join(__dirname, '..', 'openapi.yaml'), 'utf8');
 const openapiDoc = YAML.parse(openapiText);
@@ -26,7 +27,12 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get(['/', '/api'], (_req, res) => {
+// Halaman depan untuk browser. /api tetap mengembalikan info layanan dalam JSON.
+app.get('/', (_req, res) => {
+  res.type('html').send(renderLanding());
+});
+
+app.get('/api', (_req, res) => {
   res.json({
     service: 'ParkirIn core-service',
     version: '1.0.0',
