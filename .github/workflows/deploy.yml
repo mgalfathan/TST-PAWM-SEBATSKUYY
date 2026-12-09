@@ -1,0 +1,53 @@
+# CD backend: setelah CI di main lulus, STB menarik kode terbaru dan me-restart container.
+# Jalan di self-hosted runner di STB (label "stb"), bukan di server GitHub.
+# Bisa juga dijalankan manual dari tab Actions (Run workflow).
+name: Deploy ke STB
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-stb
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Hanya deploy kalau CI lulus untuk push ke main (bukan PR), atau dipicu manual.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: [self-hosted, stb]
+    env:
+      DEPLOY_DIR: /root/TST-PAWM-SEBATSKUYY
+    steps:
+      - name: Tarik kode terbaru
+        working-directory: ${{ env.DEPLOY_DIR }}
+        run: |
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
+          git log --oneline -1
+
+      - name: Build dan jalankan ulang container
+        working-directory: ${{ env.DEPLOY_DIR }}
+        run: |
+          docker compose up -d --build
+          docker compose restart gateway
+
+      - name: Cek kesehatan API
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/api/health; then
+              echo; echo "Deploy OK"; exit 0
+            fi
+            sleep 3
+          done
+          echo "API tidak sehat setelah deploy"
+          docker compose -f "$DEPLOY_DIR/docker-compose.yml" ps
+          docker compose -f "$DEPLOY_DIR/docker-compose.yml" logs --tail 50 core-service
+          exit 1

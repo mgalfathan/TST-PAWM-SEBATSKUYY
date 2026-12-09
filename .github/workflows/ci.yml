@@ -1,0 +1,45 @@
+# CI: jalankan semua tes di setiap push dan pull request.
+# Hanya menjalankan tes, tidak mengubah kode app (APK tidak perlu di-build ulang).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-service:
+    name: Tes core-service (node:test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: core-service/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  mobile:
+    name: Tes mobile (Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx jest --ci
