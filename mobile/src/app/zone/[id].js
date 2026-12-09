@@ -10,7 +10,8 @@ import { slotLabel } from '../../services/format';
 import { rupiah } from '../../services/validators';
 import AirQualityCard from '../../components/AirQualityCard';
 import NearbyFoodCard from '../../components/NearbyFoodCard';
-import { Bar, ParkingMarks, Button, Card, FormError, InfoRow, SectionTitle, colors, font, gradients, occupancyStatus, s } from '../../components/ui';
+import Reveal from '../../components/Reveal';
+import { Bar, CountUp, ParkingMarks, Pop, Button, Card, FormError, InfoRow, SectionTitle, colors, font, gradients, occupancyStatus, s } from '../../components/ui';
 
 // Fitur Parkir & Makan memakai data gedung kampus ITB, jadi hanya tampil di zona Ganesha.
 const MEAL_ZONES = ['Z-ITB'];
@@ -88,6 +89,7 @@ export default function ZoneDetailScreen() {
     <View style={s.screen}>
       <Stack.Screen options={{ title: zone.name }} />
       <ScrollView contentContainerStyle={s.content}>
+        <Reveal>
         <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 20, padding: 18, gap: 14, overflow: 'hidden' }}>
           <ParkingMarks labels={['A01', 'A02', 'A03']} free={1} depth={62} bay={44} lane={false} />
           <View style={[s.row, { alignItems: 'flex-end' }]}>
@@ -96,9 +98,12 @@ export default function ZoneDetailScreen() {
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: crowdDot[occupancy.tone] }} />
                 <Text style={{ fontFamily: font.bold, fontSize: 12, color: '#fff' }}>{occupancy.label}</Text>
               </View>
-              <Text style={{ fontFamily: font.extrabold, fontSize: 48, lineHeight: 54, color: '#fff', fontVariant: ['tabular-nums'], letterSpacing: -1, marginTop: 8 }}>
-                {zone.freeSlots}
-              </Text>
+              <CountUp
+                value={zone.freeSlots}
+                delay={200}
+                duration={1000}
+                style={{ fontFamily: font.extrabold, fontSize: 48, lineHeight: 54, color: '#fff', fontVariant: ['tabular-nums'], letterSpacing: -1, marginTop: 8 }}
+              />
               <Text style={{ fontFamily: font.medium, fontSize: 12, color: '#E2F4EE' }}>slot kosong dari {zone.totalSlots}</Text>
             </View>
             <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
@@ -111,7 +116,7 @@ export default function ZoneDetailScreen() {
               </Text>
             </View>
           </View>
-          <Bar value={zone.occupancyRate} color={colors.accent} track="rgba(255,255,255,0.22)" height={8} />
+          <Bar value={zone.occupancyRate} color={colors.accent} track="rgba(255,255,255,0.22)" height={8} delay={200} />
           {zone.address ? (
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -127,7 +132,9 @@ export default function ZoneDetailScreen() {
             </View>
           ) : null}
         </LinearGradient>
+        </Reveal>
 
+        <Reveal delay={120}>
         <Card style={{ gap: 12 }}>
           <Text style={s.h2}>Peta Slot</Text>
           <Legend />
@@ -146,9 +153,13 @@ export default function ZoneDetailScreen() {
                       if (!slot) return <View key={`kosong-${j}`} style={{ flex: 1 }} />;
                       const st = slotStyle[slot.status] || slotStyle.occupied;
                       const special = specialIcon[slot.type];
+                      // Petak muncul mengalir dari kiri atas, seperti lampu indikator yang menyala satu per satu.
+                      const order = Math.min(zone.slots.indexOf(slot), 30);
                       return (
-                        <View
+                        <Pop
                           key={slot.id}
+                          delay={250 + order * 22}
+                          from={0.5}
                           accessible
                           accessibilityLabel={`${slot.code} ${st.label}${special ? `, ${slot.type === 'ev' ? 'EV Charging' : 'Disabilitas'}` : ''}`}
                           style={{ flex: 1, minHeight: 50, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: st.bg, borderWidth: 2, borderBottomWidth: 0, borderColor: st.border, alignItems: 'center', justifyContent: 'center', paddingVertical: 5, gap: 2 }}
@@ -156,7 +167,7 @@ export default function ZoneDetailScreen() {
                           <Ionicons name={st.icon} size={13} color={st.fg} accessible={false} />
                           {special ? <Ionicons name={special} size={9} color={st.fg} accessible={false} style={{ position: 'absolute', top: 2, right: 2 }} /> : null}
                           <Text style={{ fontFamily: font.semibold, fontSize: 10, color: st.fg, fontVariant: ['tabular-nums'] }}>{shortCode(slot.code)}</Text>
-                        </View>
+                        </Pop>
                       );
                     })}
                   </View>
@@ -170,6 +181,7 @@ export default function ZoneDetailScreen() {
             </Text>
           )}
         </Card>
+        </Reveal>
 
         <SectionTitle title="Sekitar Zona" />
         <AirQualityCard lat={zone.location.lat} lng={zone.location.lng} placeLabel={`sekitar ${zone.name}`} />

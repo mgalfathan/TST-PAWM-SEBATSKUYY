@@ -1,6 +1,6 @@
 // Beranda: sesi aktif, kondisi udara, cari dan saring zona parkir.
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, FlatList, Platform, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -12,7 +12,7 @@ import { rupiah } from '../../services/validators';
 import { CAMPUS_ZONES, REFERENCE, clockDuration, distanceKm, estimateCost, km, slotLabel, timeOf, useNow } from '../../services/format';
 import AirQualityCard from '../../components/AirQualityCard';
 import Reveal from '../../components/Reveal';
-import { Badge, Bar, Card, Empty, FormError, LiveDot, ParkingMarks, PressableScale, SectionTitle, colors, font, gradients, occupancyStatus, s } from '../../components/ui';
+import { Badge, Bar, Card, CountUp, Empty, FormError, LiveDot, ParkingMarks, Pop, PressableScale, SectionTitle, colors, font, gradients, occupancyStatus, s } from '../../components/ui';
 
 const HOLD_MS = 15 * 60000;
 
@@ -25,6 +25,20 @@ const FILTERS = [
 ];
 
 function Shortcut({ item, active, onPress }) {
+  // Ubin yang baru dipilih memantul sekali, jadi perubahan filter terasa.
+  const bounce = useRef(new Animated.Value(1)).current;
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return undefined;
+    }
+    if (!active) return undefined;
+    bounce.setValue(0.82);
+    const animation = Animated.spring(bounce, { toValue: 1, friction: 4, tension: 160, useNativeDriver: Platform.OS !== 'web' });
+    animation.start();
+    return () => animation.stop();
+  }, [active, bounce]);
   return (
     <PressableScale
       onPress={onPress}
@@ -34,8 +48,9 @@ function Shortcut({ item, active, onPress }) {
       containerStyle={{ flex: 1 }}
       style={{ alignItems: 'center', gap: 6 }}
     >
-      <View
+      <Animated.View
         style={{
+          transform: [{ scale: bounce }],
           width: 52,
           height: 52,
           borderRadius: 16,
@@ -45,7 +60,7 @@ function Shortcut({ item, active, onPress }) {
         }}
       >
         <Ionicons name={active ? item.icon : `${item.icon}-outline`} size={24} color={active ? '#fff' : item.fg} />
-      </View>
+      </Animated.View>
       <Text style={{ fontFamily: active ? font.bold : font.medium, fontSize: 12, color: active ? colors.ink : colors.subtle }}>{item.label}</Text>
     </PressableScale>
   );
@@ -125,7 +140,7 @@ function ActiveBanner({ session, reservation, zoneName, onPress }) {
   return null;
 }
 
-function ZoneCard({ zone, onPress }) {
+function ZoneCard({ zone, onPress, delay = 0 }) {
   const { color, background, label, tone } = occupancyStatus(zone.occupancyRate);
   const full = zone.freeSlots === 0;
   const higherTariff = zone.baseTariff && zone.tariffPerHour > zone.baseTariff;
@@ -139,7 +154,7 @@ function ZoneCard({ zone, onPress }) {
       style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}
     >
       <View style={{ width: 72, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 2, borderBottomWidth: 0, borderColor: color, backgroundColor: background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 10 }}>
-        <Text style={{ fontFamily: font.extrabold, fontSize: 32, lineHeight: 38, color, fontVariant: ['tabular-nums'] }}>{zone.freeSlots}</Text>
+        <CountUp value={zone.freeSlots} delay={delay + 150} style={{ fontFamily: font.extrabold, fontSize: 32, lineHeight: 38, color, fontVariant: ['tabular-nums'] }} />
         <Text style={{ fontFamily: font.bold, fontSize: 11, color: full ? colors.danger : colors.ink, textAlign: 'center' }}>{full ? 'Penuh' : 'Slot Kosong'}</Text>
       </View>
       <View style={{ flex: 1, gap: 8, minWidth: 0 }}>
@@ -157,7 +172,7 @@ function ZoneCard({ zone, onPress }) {
           </Text>
           <Badge label={label} tone={tone} />
         </View>
-        <Bar value={zone.occupancyRate} color={color} />
+        <Bar value={zone.occupancyRate} color={color} delay={delay + 150} />
         <Text style={s.muted}>
           {Math.round(zone.occupancyRate * 100)}% terisi dari {zone.totalSlots} slot{tariffNote ? `, ${tariffNote.toLowerCase()}` : ''}
         </Text>
@@ -178,8 +193,10 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Spinner hanya untuk muat pertama dan tarik-untuk-refresh. Saat halaman dibuka lagi, data diperbarui diam-diam.
+  const loaded = useRef(false);
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    if (!(quiet && loaded.current)) setLoading(true);
     setError('');
     try {
       const [z, sess, res] = await Promise.all([
@@ -193,13 +210,14 @@ export default function HomeScreen() {
     } catch (e) {
       setError(e.message);
     } finally {
+      loaded.current = true;
       setLoading(false);
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load({ quiet: true });
       // Header Beranda berwarna gelap, jadi ikon status bar dibuat terang selama layar ini tampil.
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');
@@ -227,7 +245,7 @@ export default function HomeScreen() {
         data={shown}
         keyExtractor={(z) => z.id}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#fff" progressViewOffset={insets.top} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load()} tintColor="#fff" progressViewOffset={insets.top} />}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             {/* Hijau di atas memudar pelan ke putih, jadi tidak ada batas atau sudut yang terlihat di balik kartu pintasan. */}
@@ -249,6 +267,7 @@ export default function HomeScreen() {
                 top={insets.top - 2}
                 right={-4}
                 showLabels={false}
+                arrive
               />
               <Reveal style={s.row}>
                 <View style={{ flex: 1 }}>
@@ -299,12 +318,18 @@ export default function HomeScreen() {
                 elevation: 4,
               }}
             >
-              {FILTERS.map((f) => (
-                <Shortcut key={f.value} item={f} active={filter === f.value} onPress={() => setFilter(f.value)} />
+              {FILTERS.map((f, i) => (
+                <Pop key={f.value} delay={120 + i * 70} style={{ flex: 1 }}>
+                  <Shortcut item={f} active={filter === f.value} onPress={() => setFilter(f.value)} />
+                </Pop>
               ))}
             </View>
 
-            <ActiveBanner session={session} reservation={reservation} zoneName={zoneName} onPress={() => router.push('/activity')} />
+            {session || reservation ? (
+              <Reveal delay={200}>
+                <ActiveBanner session={session} reservation={reservation} zoneName={zoneName} onPress={() => router.push('/activity')} />
+              </Reveal>
+            ) : null}
 
             <AirQualityCard
               lat={airZone ? airZone.location.lat : REFERENCE.lat}
@@ -318,8 +343,8 @@ export default function HomeScreen() {
         }
         ListEmptyComponent={!loading ? <Empty text={query ? 'Tidak ada zona yang cocok.' : 'Belum ada zona yang bisa ditampilkan.'} /> : null}
         renderItem={({ item, index }) => (
-          <Reveal delay={Math.min(index, 3) * 45}>
-            <ZoneCard zone={item} onPress={() => router.push(`/zone/${item.id}`)} />
+          <Reveal delay={(index < 8 ? 250 + index * 70 : 200)}>
+            <ZoneCard zone={item} delay={(index < 8 ? 250 + index * 70 : 200)} onPress={() => router.push(`/zone/${item.id}`)} />
           </Reveal>
         )}
       />

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing } from 'react-native';
-import { useReducedMotion } from './ui';
+import { Animated } from 'react-native';
+import { reducedMotionKnown, useReducedMotion } from './ui';
 
-export default function Reveal({ children, delay = 0, style }) {
-  const reduced = useReducedMotion(true);
-  const progress = useRef(new Animated.Value(1)).current;
+// Muncul dari bawah dengan pantulan kecil. delay dalam milidetik, dipakai untuk efek bertahap di daftar.
+export default function Reveal({ children, delay = 0, distance = 18, style }) {
+  const reduced = useReducedMotion(false);
+  const progress = useRef(new Animated.Value(reducedMotionKnown() ? 1 : 0)).current;
   const played = useRef(false);
   const entranceDelay = useRef(delay).current;
 
@@ -16,12 +17,11 @@ export default function Reveal({ children, delay = 0, style }) {
     if (played.current) return undefined;
 
     played.current = true;
-    progress.setValue(0);
-    const animation = Animated.timing(progress, {
+    const animation = Animated.spring(progress, {
       toValue: 1,
       delay: entranceDelay,
-      duration: 280,
-      easing: Easing.out(Easing.cubic),
+      friction: 8,
+      tension: 70,
       useNativeDriver: true,
     });
     animation.start();
@@ -36,8 +36,11 @@ export default function Reveal({ children, delay = 0, style }) {
       style={[
         style,
         {
-          opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+          opacity: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) },
+            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+          ],
         },
       ]}
     >

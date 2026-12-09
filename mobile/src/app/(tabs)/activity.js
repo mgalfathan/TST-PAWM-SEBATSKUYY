@@ -1,5 +1,5 @@
 // Aktivitas: sesi dan reservasi yang berjalan, riwayat per tanggal, pembayaran lewat lembar bawah.
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +10,7 @@ import { rupiah } from '../../services/validators';
 import { clockDuration, dateLabel, estimateCost, humanMinutes, monthLabel, slotLabel, timeOf, useNow } from '../../services/format';
 import PaySheet from '../../components/PaySheet';
 import Reveal from '../../components/Reveal';
-import { Badge, Bar, Button, Card, Empty, FormError, LiveDot, Segmented, Stat, colors, font, gradients, s } from '../../components/ui';
+import { Badge, Bar, Button, Card, Empty, FormError, LiveDot, Segmented, Stat, SuccessBurst, colors, font, gradients, s } from '../../components/ui';
 
 const HOLD_MS = 15 * 60000;
 const statusBadge = {
@@ -126,8 +126,10 @@ export default function ActivityScreen() {
   const [paymentNotice, setPaymentNotice] = useState(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Spinner hanya untuk muat pertama dan tarik-untuk-refresh. Saat halaman dibuka lagi, data diperbarui diam-diam.
+  const loaded = useRef(false);
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    if (!(quiet && loaded.current)) setLoading(true);
     setError('');
     try {
       const [r, sess, z] = await Promise.all([ApiService.myReservations(), ApiService.mySessions(), ApiService.getZones()]);
@@ -137,13 +139,14 @@ export default function ActivityScreen() {
     } catch (e) {
       setError(e.message);
     } finally {
+      loaded.current = true;
       setLoading(false);
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load({ quiet: true });
     }, [load]),
   );
 
@@ -151,7 +154,7 @@ export default function ActivityScreen() {
     setBusy(id);
     try {
       const result = await fn();
-      await load();
+      await load({ quiet: true });
       return result;
     } catch (e) {
       Alert.alert('Gagal', e.message);
@@ -171,7 +174,7 @@ export default function ActivityScreen() {
     setPaying(null);
     setPaymentNotice(session.id);
     setTab('history');
-    await load();
+    await load({ quiet: true });
   };
 
   const cancel = (r) =>
@@ -206,11 +209,11 @@ export default function ActivityScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={s.screen}>
-      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />}>
+      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load()} tintColor={colors.primary} />}>
         {tab === 'history' && paymentNotice ? (
           <Reveal key={paymentNotice}>
             <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12, backgroundColor: colors.successSoft }}>
-              <Ionicons name="checkmark-circle" size={24} color={colors.success} accessible={false} />
+              <SuccessBurst />
               <Text style={s.bodyStrong}>Pembayaran Berhasil</Text>
             </View>
           </Reveal>
