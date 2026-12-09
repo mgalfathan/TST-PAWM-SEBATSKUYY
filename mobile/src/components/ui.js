@@ -40,11 +40,16 @@ export const gradients = {
   headerFade: ['#063F35', '#0A6654', '#2B8571', '#79BCAD', '#CDE8E0', '#FFFFFF'],
 };
 
-// Latar lembut sesuai tingkat okupansi (pasangan dari occupancyColor).
-export function occupancySoft(rate) {
-  if (rate >= 0.8) return colors.dangerSoft;
-  if (rate >= 0.5) return colors.warningSoft;
-  return colors.successSoft;
+const occupancy = {
+  success: { label: 'Lega', tone: 'success', color: colors.success, background: colors.successSoft },
+  warning: { label: 'Sedang', tone: 'warning', color: colors.warning, background: colors.warningSoft },
+  danger: { label: 'Ramai', tone: 'danger', color: colors.danger, background: colors.dangerSoft },
+};
+
+export function occupancyStatus(rate) {
+  if (rate >= 0.8) return occupancy.danger;
+  if (rate >= 0.5) return occupancy.warning;
+  return occupancy.success;
 }
 
 export const font = {
@@ -55,11 +60,12 @@ export const font = {
   extrabold: 'PlusJakartaSans_800ExtraBold',
 };
 
-// Warna okupansi: lega (teal), sedang (amber), ramai (oranye bata).
 export function occupancyColor(rate) {
-  if (rate >= 0.8) return colors.danger;
-  if (rate >= 0.5) return colors.warning;
-  return colors.success;
+  return occupancyStatus(rate).color;
+}
+
+export function occupancySoft(rate) {
+  return occupancyStatus(rate).background;
 }
 
 // Kolom isian: latar abu lembut, garis teal saat aktif, ikon opsional, dan tombol lihat password.
@@ -115,8 +121,8 @@ const btnVariants = {
 const NATIVE = Platform.OS !== 'web';
 const easeOut = Easing.out(Easing.cubic);
 
-export function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+export function useReducedMotion(initialValue = false) {
+  const [reduced, setReduced] = useState(initialValue);
   useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled?.()
@@ -220,14 +226,18 @@ export function Chip({ label, active, onPress }) {
 // Bar terisi pelan dari nilai sebelumnya ke nilai baru.
 export function Bar({ value, color, height = 6, track = '#E6ECE9' }) {
   const target = Math.max(0, Math.min(1, value || 0));
-  const reduced = useReducedMotion();
-  const anim = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion(true);
+  const anim = useRef(new Animated.Value(target)).current;
   useEffect(() => {
     if (reduced) {
       anim.setValue(target);
-      return;
+      return undefined;
     }
-    Animated.timing(anim, { toValue: target, duration: 650, easing: easeOut, useNativeDriver: false }).start();
+    const animation = Animated.timing(anim, {
+      toValue: target, duration: 320, easing: easeOut, useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
   }, [target, reduced, anim]);
   const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
@@ -244,7 +254,7 @@ export function Bar({ value, color, height = 6, track = '#E6ECE9' }) {
 // Motif ParkirIn: marka petak parkir dilihat dari atas. Petak berbentuk U dengan nomor slot dicat
 // di mulut petak, satu petak bertanda P (kosong), lalu garis jalur putus-putus di bawahnya.
 // Dipasang samar di pojok kanan atas permukaan berwarna. Induknya harus overflow: 'hidden'.
-export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01', 'A02', 'A03', 'A04'], free = 2, bay = 48, depth = 78, line = 3, right = -10, top = -8, lane = true, showLabels = true }) {
+export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01', 'A02', 'A03', 'A04'], free = 2, highlightColor, bay = 48, depth = 78, line = 3, right = -10, top = -8, lane = true, showLabels = true }) {
   return (
     <View
       pointerEvents="none"
@@ -270,8 +280,8 @@ export function ParkingMarks({ color = 'rgba(255,255,255,0.14)', labels = ['A01'
             }}
           >
             {i === free ? (
-              <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: line - 1, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.extrabold, fontSize: 11, color }}>P</Text>
+              <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: line - 1, borderColor: highlightColor || color, backgroundColor: highlightColor, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.extrabold, fontSize: 11, color: highlightColor ? colors.ink : color }}>P</Text>
               </View>
             ) : null}
             {showLabels ? <Text style={{ fontFamily: font.extrabold, fontSize: 11, letterSpacing: 0.5, color }}>{label}</Text> : null}
