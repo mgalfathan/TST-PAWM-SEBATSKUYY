@@ -9,6 +9,7 @@ import ApiService from '../../services/ApiService';
 import { rupiah } from '../../services/validators';
 import { clockDuration, dateLabel, estimateCost, humanMinutes, monthLabel, slotLabel, timeOf, useNow } from '../../services/format';
 import PaySheet from '../../components/PaySheet';
+import Reveal from '../../components/Reveal';
 import { Badge, Bar, Button, Card, Empty, FormError, LiveDot, Segmented, Stat, colors, font, gradients, s } from '../../components/ui';
 
 const HOLD_MS = 15 * 60000;
@@ -122,6 +123,7 @@ export default function ActivityScreen() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(null);
   const [paying, setPaying] = useState(null);
+  const [paymentNotice, setPaymentNotice] = useState(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -167,6 +169,8 @@ export default function ActivityScreen() {
   const pay = async (session, method) => {
     await ApiService.paySession(session.id, method);
     setPaying(null);
+    setPaymentNotice(session.id);
+    setTab('history');
     await load();
   };
 
@@ -203,6 +207,14 @@ export default function ActivityScreen() {
   return (
     <SafeAreaView edges={['top']} style={s.screen}>
       <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary} />}>
+        {tab === 'history' && paymentNotice ? (
+          <Reveal key={paymentNotice}>
+            <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12, backgroundColor: colors.successSoft }}>
+              <Ionicons name="checkmark-circle" size={24} color={colors.success} accessible={false} />
+              <Text style={s.bodyStrong}>Pembayaran Berhasil</Text>
+            </View>
+          </Reveal>
+        ) : null}
         <Text style={s.title}>Aktivitas</Text>
         <Segmented
           value={tab}
