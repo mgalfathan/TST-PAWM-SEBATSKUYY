@@ -378,7 +378,7 @@ Layanan baru **ParkirIn+ : Parkir Sehat dan Tepat Waktu** menggabungkan ParkirIn
 | Kelompok | Endpoint | Format data | Batas pemanggilan | Kontak |
 | --- | --- | --- | --- | --- |
 | JamHijau (kelompok fah, K02) | `GET https://fah.stei.site/api/risk?lat&lon&profile` | JSON: `location`, `generatedAt`, `greenWindow`, `hours[]` (level HIJAU/KUNING/MERAH, ISPU, UV, suhu). Waktu ISO 8601 +07:00 | Tanpa key 30/menit per IP. App memakai cache 15 menit dan mengikuti `Retry-After` saat 429 | GitHub Issue [faizsauqii/fah](https://github.com/faizsauqii/fah/issues) |
-| Dine-N-Dash | `GET https://tandaihadir.stei.site/api/food/restaurants/discover?lat&lon&radius_m` | JSON: `restaurants[]` (nama, amenity, cuisine, opening_hours, lat, lon), `attribution` OpenStreetMap | Tanpa auth. App memakai radius 800 m, cache 30 menit per zona, timeout 30 detik | GitHub Issue [danyaSoe/dine-n-dash](https://github.com/danyaSoe/dine-n-dash/issues) |
+| Dine-N-Dash | `GET https://tandaihadir.stei.site/api/food/restaurants/discover?lat&lon&radius_m` | JSON: `restaurants[]` (nama, amenity, cuisine, opening_hours, lat, lon), `attribution` OpenStreetMap | Tanpa auth. App memakai radius 800 m, cache 30 menit per zona, timeout 45 detik, prefetch 3 zona terdekat dari Beranda | GitHub Issue [danyaSoe/dine-n-dash](https://github.com/danyaSoe/dine-n-dash/issues) |
 | Dine-N-Dash | `GET /api/mobility/locations`, `POST /api/meal-planning/recommendations` | Gedung kampus (OSM). Body jadwal `HH:MM` + koordinat gedung, respons `recommendations[]`, `unavailable_reasons[]`, `estimation_notes[]` | Tanpa auth. Daftar gedung di-cache 1 hari | GitHub Issue [danyaSoe/dine-n-dash](https://github.com/danyaSoe/dine-n-dash/issues) |
 
 **Kelompok lain memakai ParkirIn**
