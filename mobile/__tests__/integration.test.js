@@ -179,3 +179,53 @@ describe('Dine-N-Dash (API live, tanpa mock)', () => {
     expect(r.recommendations[0].restaurant_name).toBe('Kantin Borju');
   });
 });
+
+describe('Dine-N-Dash food discover yang lambat (~32 detik)', () => {
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((r) => { resolve = r; });
+    return { promise, resolve };
+  };
+
+  test('timeout khusus food discover 45 detik, bukan 30', () => {
+    const { DINENDASH } = require('../src/config');
+    expect(DINENDASH.foodTimeoutMs).toBe(45000);
+    expect(DINENDASH.foodTimeoutMs).toBeGreaterThan(32000);
+  });
+
+  test('request yang sama dan sedang berjalan dipakai bersama (prefetch + kartu)', async () => {
+    const d = deferred();
+    global.fetch.mockReturnValue(d.promise);
+    const a = ApiService.getNearbyFood(-6.8933, 107.6105);
+    const b = ApiService.getNearbyFood(-6.8933, 107.6105);
+    d.resolve(jsonResponse(200, MOCK_FOOD));
+    const [ra, rb] = await Promise.all([a, b]);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(ra.items).toEqual(rb.items);
+  });
+
+  test('prefetch mengisi cache satu per satu, lalu peek langsung mengembalikan hasil', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(200, MOCK_FOOD));
+    expect(ApiService.peekNearbyFood(-6.8933, 107.6105)).toBeNull();
+    const ok = await ApiService.prefetchNearbyFood([{ lat: -6.8933, lng: 107.6105 }, { lat: -6.8908, lng: 107.6172 }]);
+    expect(ok).toBe(2);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    const hit = ApiService.peekNearbyFood(-6.8933, 107.6105);
+    expect(hit).toMatchObject({ stale: false, mock: false });
+    expect(hit.items[0].name).toBe('Kantin Garasi');
+    await ApiService.getNearbyFood(-6.8933, 107.6105); // dari cache, tanpa request baru
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('prefetch tidak melempar error kalau partner mati', async () => {
+    global.fetch.mockResolvedValue(jsonResponse(502, { detail: 'Overpass API is unavailable' }));
+    await expect(ApiService.prefetchNearbyFood([{ lat: -6.9, lng: 107.6 }])).resolves.toBe(0);
+  });
+
+  test('setelah request gagal, request berikutnya mencoba lagi (tidak tersangkut)', async () => {
+    global.fetch.mockResolvedValueOnce(jsonResponse(502, { detail: 'down' }));
+    await expect(ApiService.getNearbyFood(-6.91, 107.61)).rejects.toMatchObject({ status: 502 });
+    global.fetch.mockResolvedValueOnce(jsonResponse(200, MOCK_FOOD));
+    await expect(ApiService.getNearbyFood(-6.91, 107.61)).resolves.toMatchObject({ stale: false });
+  });
+});

@@ -24,6 +24,10 @@ export const DINENDASH = {
   foodRadiusM: 800,
   // Pencarian OpenStreetMap di sisi mereka bisa lambat pada request pertama.
   slowTimeoutMs: 30000,
+  // Food discover terukur sekitar 32 detik saat cache mereka kosong, jadi diberi batas lebih longgar.
+  foodTimeoutMs: 45000,
+  // Jumlah zona terdekat yang tempat makannya diambil di belakang layar saat Beranda dibuka.
+  foodPrefetchZones: 3,
 };
 
 export const REQUEST_TIMEOUT_MS = 10000;

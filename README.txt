@@ -89,9 +89,11 @@ b) Dine-N-Dash (https://github.com/danyaSoe/dine-n-dash)
                 attribution OpenStreetMap, recommendations[], unavailable_reasons[],
                 estimation_notes[]
    Auth       : tanpa auth
-   Cara kami  : timeout 30 detik (pencarian OpenStreetMap bisa lambat), cache 30 menit
-                per zona untuk tempat makan dan 1 hari untuk daftar gedung. Data asli
-                tidak pernah diganti data tiruan saat gagal.
+   Cara kami  : food discover bisa sekitar 32 detik saat cache mereka kosong, jadi
+                timeout-nya 45 detik (endpoint lain 30 detik). Tempat makan untuk 3 zona
+                terdekat diambil di belakang layar saat Beranda dibuka, request yang sama
+                dipakai bersama, dan hasil di-cache 30 menit per zona (daftar gedung 1
+                hari). Data asli tidak pernah diganti data tiruan saat gagal.
    Kontak     : GitHub Issue https://github.com/danyaSoe/dine-n-dash/issues
 
 c) API ParkirIn untuk kelompok lain
@@ -110,7 +112,9 @@ c) API ParkirIn untuk kelompok lain
 4. TAHAN GANGGUAN
 -----------------
 - Setiap kartu partner dimuat terpisah, dengan timeout (10 detik JamHijau, 30 detik
-  Dine-N-Dash) dan pesan error + tombol "Coba Lagi".
+  Dine-N-Dash, 45 detik food discover) dan pesan error + tombol "Coba Lagi". Kartu
+  tempat makan tidak memblokir layar: tampil kerangka daftar saat menunggu, dan hasil
+  lama langsung tampil sambil diperbarui.
 - Ada data lama di cache: data itu ditampilkan dengan tanda "hasil terakhir".
 - Respons kosong ditampilkan sebagai keadaan kosong, bukan error.
 - 429 dari partner: app menunggu sesuai header Retry-After.

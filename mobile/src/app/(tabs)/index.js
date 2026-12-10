@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import ApiService from '../../services/ApiService';
+import { DINENDASH } from '../../config';
 import { rupiah } from '../../services/validators';
 import { CAMPUS_ZONES, REFERENCE, clockDuration, distanceKm, estimateCost, km, slotLabel, timeOf, useNow } from '../../services/format';
 import AirQualityCard from '../../components/AirQualityCard';
@@ -223,6 +224,20 @@ export default function HomeScreen() {
       return () => setStatusBarStyle('dark');
     }, [load]),
   );
+
+  // Tempat makan Dine-N-Dash untuk zona terdekat diambil di belakang layar, karena request
+  // pertama ke mereka bisa sekitar 30 detik. Saat detail zona dibuka, datanya sudah siap atau
+  // tinggal menunggu sisa request yang sedang berjalan.
+  const foodPrefetched = useRef(false);
+  useEffect(() => {
+    if (foodPrefetched.current || zones.length === 0) return;
+    foodPrefetched.current = true;
+    const nearest = [...zones]
+      .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))
+      .slice(0, DINENDASH.foodPrefetchZones)
+      .map((z) => z.location);
+    ApiService.prefetchNearbyFood(nearest);
+  }, [zones]);
 
   const zoneName = useCallback((id) => zones.find((z) => z.id === id)?.name || id, [zones]);
   // Ringkasan udara mengikuti zona tempat parkir (sesi atau reservasi aktif), selain itu sekitar Kampus ITB.

@@ -7,7 +7,7 @@
 import { API_BASE_URL, JAMHIJAU, DINENDASH } from '../config';
 import { ApiError, request } from './http';
 import { getAirRisk, HEALTH_PROFILES } from './jamhijau';
-import { getCampusLocations, getNearbyFood, planMeal, pingDineNDash, isMock as dineNDashIsMock } from './dinendash';
+import { getCampusLocations, getNearbyFood, peekNearbyFood, prefetchNearbyFood, planMeal, pingDineNDash, isMock as dineNDashIsMock } from './dinendash';
 
 export { ApiError };
 
@@ -56,6 +56,8 @@ const ApiService = {
 
   // ---------- Dine-N-Dash ----------
   getNearbyFood, // (lat, lng, radiusM) -> { items: [{ name, type, cuisine, openingHours, distanceM }], attribution }
+  peekNearbyFood, // (lat, lng) -> hasil terakhir di cache atau null, tanpa memanggil API
+  prefetchNearbyFood, // ([{ lat, lng }]) -> panaskan cache di belakang layar
   getCampusLocations, // -> { locations: [{ id, name, lat, lng }], mock }
   planMeal, // (input) -> { success, recommendations, unavailable_reasons, notes, mock }
   pingDineNDash,

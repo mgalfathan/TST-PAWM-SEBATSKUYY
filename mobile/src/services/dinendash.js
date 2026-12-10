@@ -6,7 +6,7 @@
 // (tidak diganti data tiruan).
 import { DINENDASH } from '../config';
 import { ApiError, request } from './http';
-import { cached } from './cache';
+import { cached, peek } from './cache';
 import { MOCK_FOOD, MOCK_LOCATIONS, mockRecommendations } from './dinendashMock';
 
 export const isMock = () => DINENDASH.mock;
@@ -56,20 +56,47 @@ export function normalizeFood(raw, lat, lng) {
   return { items, attribution: raw.attribution || '© OpenStreetMap contributors', radiusM: raw.radius_m || null };
 }
 
+const foodKey = (lat, lng, radiusM) => `dnd:food:${Number(lat).toFixed(4)}:${Number(lng).toFixed(4)}:${radiusM}`;
+
 export async function getNearbyFood(lat, lng, radiusM = DINENDASH.foodRadiusM) {
   if (isMock()) return { ...normalizeFood(MOCK_FOOD, lat, lng), mock: true, stale: false, fetchedAt: Date.now() };
   const la = Number(lat).toFixed(4);
   const lo = Number(lng).toFixed(4);
-  const result = await cached(`dnd:food:${la}:${lo}:${radiusM}`, DINENDASH.foodCacheMinutes * 60000, async () =>
+  const result = await cached(foodKey(lat, lng, radiusM), DINENDASH.foodCacheMinutes * 60000, async () =>
     normalizeFood(
       await request(`${DINENDASH.baseUrl}/food/restaurants/discover?lat=${la}&lon=${lo}&radius_m=${radiusM}`, {
-        timeoutMs: DINENDASH.slowTimeoutMs,
+        timeoutMs: DINENDASH.foodTimeoutMs,
       }),
       Number(lat),
       Number(lng),
     ),
   );
   return { ...result.data, mock: false, stale: result.stale, fetchedAt: result.fetchedAt };
+}
+
+// Hasil terakhir yang sudah ada di cache (boleh kedaluwarsa), tanpa memanggil API.
+// Dipakai kartu supaya bisa langsung tampil sambil memperbarui di belakang layar.
+export function peekNearbyFood(lat, lng, radiusM = DINENDASH.foodRadiusM) {
+  if (isMock()) return null;
+  const hit = peek(foodKey(lat, lng, radiusM), DINENDASH.foodCacheMinutes * 60000);
+  return hit ? { ...hit.data, mock: false, stale: hit.stale, fetchedAt: hit.fetchedAt } : null;
+}
+
+// Panaskan cache untuk beberapa zona di belakang layar (satu per satu supaya tidak membebani
+// API mereka). Error diabaikan: kartu di detail zona tetap menampilkan pesan dan tombol coba lagi.
+export async function prefetchNearbyFood(points, radiusM = DINENDASH.foodRadiusM) {
+  if (isMock()) return 0;
+  let ok = 0;
+  for (const p of points) {
+    if (p?.lat == null || p?.lng == null) continue;
+    try {
+      await getNearbyFood(p.lat, p.lng, radiusM);
+      ok += 1;
+    } catch {
+      // abaikan
+    }
+  }
+  return ok;
 }
 
 // Gedung kampus untuk asal dan tujuan. Nama ganda dari OpenStreetMap digabung (ambil yang pertama).
