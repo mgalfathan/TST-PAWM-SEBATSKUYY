@@ -272,6 +272,31 @@ paths:
       responses:
         '201': { description: Profil terbaru }
         '422': { $ref: '#/components/responses/BadRequest' }
+  /auth/me/vehicles/{plate}:
+    parameters:
+      - { name: plate, in: path, required: true, schema: { type: string }, example: D 1234 ABC, description: Plat lama (URL-encoded) }
+    put:
+      tags: [Akun]
+      summary: Ubah plat nomor kendaraan
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [plateNumber], properties: { plateNumber: { type: string, example: D 5678 XY } } }
+      responses:
+        '200': { description: Profil terbaru, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      tags: [Akun]
+      summary: Hapus plat nomor kendaraan
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Profil terbaru, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /zones:
     get:
       tags: [Zona]

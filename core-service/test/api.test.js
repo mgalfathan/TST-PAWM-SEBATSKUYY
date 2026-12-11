@@ -61,6 +61,38 @@ test('auth: login, validasi register, role', async () => {
   assert.equal((await call('GET', '/enforcement/violations', { token: driver })).status, 403);
 });
 
+test('kendaraan: tambah, ubah, hapus plat nomor', async () => {
+  const added = await call('POST', '/auth/me/vehicles', { token: driver, body: { plateNumber: 'b 1 tst' } });
+  assert.equal(added.status, 201);
+  assert.ok(added.body.vehicles.includes('B 1 TST'));
+
+  const edited = await call('PUT', `/auth/me/vehicles/${encodeURIComponent('B 1 TST')}`, { token: driver, body: { plateNumber: 'b 2 tst' } });
+  assert.equal(edited.status, 200);
+  assert.ok(edited.body.vehicles.includes('B 2 TST'));
+  assert.equal(edited.body.vehicles.includes('B 1 TST'), false);
+  assert.equal(edited.body.vehicles.indexOf('B 2 TST'), added.body.vehicles.indexOf('B 1 TST'));
+
+  const dupe = await call('PUT', `/auth/me/vehicles/${encodeURIComponent('B 2 TST')}`, { token: driver, body: { plateNumber: 'D 4821 KF' } });
+  assert.equal(dupe.status, 409);
+  const bad = await call('PUT', `/auth/me/vehicles/${encodeURIComponent('B 2 TST')}`, { token: driver, body: { plateNumber: '123' } });
+  assert.equal(bad.status, 422);
+  assert.equal((await call('PUT', `/auth/me/vehicles/${encodeURIComponent('Z 9 ZZZ')}`, { token: driver, body: { plateNumber: 'B 3 TST' } })).status, 404);
+
+  // plat yang sedang dipakai reservasi aktif tidak boleh dihapus
+  const zone = (await call('GET', '/zones', { token: driver })).body.data.find((z) => z.freeSlots > 0);
+  const r = await call('POST', '/reservations', { token: driver, body: { zoneId: zone.id, plateNumber: 'B 2 TST' } });
+  assert.equal(r.status, 201);
+  const busy = await call('DELETE', `/auth/me/vehicles/${encodeURIComponent('B 2 TST')}`, { token: driver });
+  assert.equal(busy.status, 409);
+  assert.equal(busy.body.error.code, 'VEHICLE_IN_USE');
+  assert.equal((await call('POST', `/reservations/${r.body.reservation.id}/cancel`, { token: driver })).status, 200);
+
+  const removed = await call('DELETE', `/auth/me/vehicles/${encodeURIComponent('B 2 TST')}`, { token: driver });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.vehicles.includes('B 2 TST'), false);
+  assert.equal((await call('DELETE', `/auth/me/vehicles/${encodeURIComponent('B 2 TST')}`, { token: driver })).status, 404);
+});
+
 test('alur reservasi -> check-in -> check-out -> bayar', async () => {
   const zones = await call('GET', '/zones', { token: driver });
   assert.equal(zones.status, 200);

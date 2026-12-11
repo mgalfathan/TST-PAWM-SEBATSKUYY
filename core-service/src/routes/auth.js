@@ -64,4 +64,44 @@ router.post('/me/vehicles', requireAuth, (req, res) => {
   res.status(201).json(publicUser(user));
 });
 
+// Plat yang sedang dipakai reservasi/sesi aktif tidak boleh diubah atau dihapus,
+// supaya data petugas dan pembayaran tetap cocok dengan kendaraan di lokasi.
+function findOwnedPlate(state, userId, rawPlate) {
+  const user = state.users.find((u) => u.id === userId);
+  if (!user) throw new HttpError(404, 'NOT_FOUND', 'User tidak ditemukan.');
+  const plate = normalizePlate(rawPlate);
+  const index = user.vehicles.indexOf(plate);
+  if (index === -1) throw new HttpError(404, 'NOT_FOUND', 'Kendaraan tidak ditemukan.');
+  const busy =
+    state.reservations.some((r) => r.status === 'active' && r.userId === userId && r.plateNumber === plate) ||
+    state.sessions.some((s) => s.status === 'active' && s.userId === userId && s.plateNumber === plate);
+  if (busy) {
+    throw new HttpError(409, 'VEHICLE_IN_USE', 'Plat ini sedang dipakai reservasi atau parkir aktif. Selesaikan dulu sebelum mengubahnya.');
+  }
+  return { user, plate, index };
+}
+
+router.put('/me/vehicles/:plate', requireAuth, (req, res) => {
+  const body = validate(req.body, {
+    plateNumber: { required: true, type: 'string', pattern: PLATE_PATTERN, patternMessage: 'format plat contoh: D 1234 ABC' },
+  });
+  const state = db.load();
+  const { user, plate, index } = findOwnedPlate(state, req.user.sub, req.params.plate);
+  const next = normalizePlate(body.plateNumber);
+  if (next !== plate && user.vehicles.includes(next)) {
+    throw new HttpError(409, 'VEHICLE_EXISTS', 'Plat ini sudah ada di daftar kendaraanmu.', { plateNumber: 'plat sudah terdaftar' });
+  }
+  user.vehicles[index] = next;
+  db.save();
+  res.json(publicUser(user));
+});
+
+router.delete('/me/vehicles/:plate', requireAuth, (req, res) => {
+  const state = db.load();
+  const { user, index } = findOwnedPlate(state, req.user.sub, req.params.plate);
+  user.vehicles.splice(index, 1);
+  db.save();
+  res.json(publicUser(user));
+});
+
 module.exports = router;

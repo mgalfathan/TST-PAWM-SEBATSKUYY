@@ -34,8 +34,10 @@ function MenuRow({ label, value, onPress, last }) {
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, signOut, refreshUser } = useAuth();
-  const [sheet, setSheet] = useState(null); // 'vehicle' | 'health' | 'about'
+  const [sheet, setSheet] = useState(null); // 'vehicle' | 'editVehicle' | 'health' | 'about'
   const [plate, setPlate] = useState('');
+  const [editing, setEditing] = useState(null); // plat lama yang sedang diubah
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [health, setHealth] = useState('umum');
@@ -60,6 +62,59 @@ export default function ProfileScreen() {
       setPlate('');
       setSheet(null);
     } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function openAdd() {
+    setPlate('');
+    setError('');
+    setSheet('vehicle');
+  }
+
+  function openEdit(v) {
+    setEditing(v);
+    setPlate(v);
+    setError('');
+    setConfirmDelete(false);
+    setSheet('editVehicle');
+  }
+
+  function closeSheet() {
+    setSheet(null);
+    setEditing(null);
+    setConfirmDelete(false);
+    setError('');
+  }
+
+  async function saveVehicle() {
+    const e = validatePlate(plate);
+    setError(e || '');
+    if (e) return;
+    const next = normalizePlate(plate);
+    if (next === editing) return closeSheet();
+    setLoading(true);
+    try {
+      await ApiService.updateVehicle(editing, next);
+      await refreshUser();
+      closeSheet();
+    } catch (err) {
+      setError(err.details?.plateNumber && err.code === 'VALIDATION_ERROR' ? err.details.plateNumber : err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function deleteVehicle() {
+    setLoading(true);
+    try {
+      await ApiService.deleteVehicle(editing);
+      await refreshUser();
+      closeSheet();
+    } catch (err) {
+      setConfirmDelete(false);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -93,17 +148,25 @@ export default function ProfileScreen() {
         <Card style={{ gap: 12 }}>
           <View style={s.row}>
             <Text style={s.h2}>Kendaraan</Text>
-            <Button title="+ Tambah" variant="soft" small onPress={() => setSheet('vehicle')} />
+            <Button title="+ Tambah" variant="soft" small onPress={openAdd} />
           </View>
           {vehicles.length === 0 && <Text style={s.muted}>Belum ada kendaraan. Tambahkan plat nomor untuk reservasi lebih cepat.</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {vehicles.map((v, i) => (
-              <View key={v} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.ink, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Pressable
+                key={v}
+                onPress={() => openEdit(v)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ubah atau hapus plat ${v}`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderWidth: 1, borderColor: colors.ink, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: pressed ? colors.soft : 'transparent' })}
+              >
                 <Text style={{ fontFamily: font.bold, fontSize: 15, letterSpacing: 0.5, color: colors.ink }}>{v}</Text>
                 {i === 0 ? <Text style={{ fontFamily: font.semibold, fontSize: 11, color: colors.primary }}>Utama</Text> : null}
-              </View>
+                <Ionicons name="create-outline" size={16} color={colors.muted} />
+              </Pressable>
             ))}
           </View>
+          {vehicles.length > 0 && <Text style={[s.muted, { fontSize: 12 }]}>Ketuk plat untuk mengubah atau menghapusnya.</Text>}
         </Card>
 
         <Card style={{ paddingVertical: 4, gap: 0 }}>
@@ -116,9 +179,27 @@ export default function ProfileScreen() {
         <Text style={[s.muted, { textAlign: 'center', fontSize: 11 }]}>ParkirIn v{APP_VERSION}</Text>
       </ScrollView>
 
-      <Sheet visible={sheet === 'vehicle'} onClose={() => setSheet(null)} title="Tambah Kendaraan">
+      <Sheet visible={sheet === 'vehicle'} onClose={closeSheet} title="Tambah Kendaraan">
         <Field label="Plat Nomor" value={plate} onChangeText={setPlate} autoCapitalize="characters" placeholder="D 1234 ABC" error={error} autoFocus />
         <Button title="Simpan Kendaraan" onPress={addVehicle} loading={loading} />
+      </Sheet>
+
+      <Sheet visible={sheet === 'editVehicle'} onClose={closeSheet} title="Ubah Kendaraan">
+        {confirmDelete ? (
+          <>
+            <Text style={s.body}>
+              Hapus plat <Text style={{ fontFamily: font.bold }}>{editing}</Text> dari akunmu? Riwayat parkir dengan plat ini tetap tersimpan.
+            </Text>
+            <Button title="Ya, Hapus" variant="danger" onPress={deleteVehicle} loading={loading} />
+            <Button title="Batal" variant="outline" onPress={() => setConfirmDelete(false)} disabled={loading} />
+          </>
+        ) : (
+          <>
+            <Field label="Plat Nomor" value={plate} onChangeText={setPlate} autoCapitalize="characters" placeholder="D 1234 ABC" error={error} />
+            <Button title="Simpan Perubahan" onPress={saveVehicle} loading={loading} />
+            <Button title="Hapus Kendaraan" variant="danger" onPress={() => { setError(''); setConfirmDelete(true); }} disabled={loading} />
+          </>
+        )}
       </Sheet>
 
       <Sheet visible={sheet === 'health'} onClose={() => setSheet(null)} title="Profil Kesehatan">
