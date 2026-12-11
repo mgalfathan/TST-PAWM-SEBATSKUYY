@@ -29,6 +29,9 @@ const ApiService = {
   register: (payload) => own('/auth/register', { method: 'POST', body: payload }),
   me: () => own('/auth/me'),
   addVehicle: (plateNumber) => own('/auth/me/vehicles', { method: 'POST', body: { plateNumber } }),
+  updateVehicle: (oldPlate, plateNumber) =>
+    own(`/auth/me/vehicles/${encodeURIComponent(oldPlate)}`, { method: 'PUT', body: { plateNumber } }),
+  deleteVehicle: (plateNumber) => own(`/auth/me/vehicles/${encodeURIComponent(plateNumber)}`, { method: 'DELETE' }),
 
   // ---------- Okupansi & tarif ----------
   getZones: (onlyAvailable = false) => own(`/zones${onlyAvailable ? '?available=true' : ''}`),
