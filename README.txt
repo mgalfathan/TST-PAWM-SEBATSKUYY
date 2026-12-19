@@ -9,7 +9,7 @@ Repositori       : https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY
 API sendiri      : https://sebatskuy.stei.site/api   (cadangan: https://sebatskuy.site/api)
 Swagger          : https://sebatskuy.stei.site/api/docs
 Akun demo        : driver@parkirin.id / parkirin123
-Video            : <link YouTube>
+Video            : https://youtu.be/ynGTQwE78Xo
 
 
 1. LAYANAN BARU
