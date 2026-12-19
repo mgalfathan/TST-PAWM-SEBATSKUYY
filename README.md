@@ -13,7 +13,7 @@ Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Aplikasi
 | Dokumentasi API | [`/api/docs`](https://sebatskuy.stei.site/api/docs) (Swagger UI), [`/api/openapi.yaml`](https://sebatskuy.stei.site/api/openapi.yaml) |
 | Akun uji | `driver@parkirin.id` / `parkirin123` (pengendara), `petugas@parkirin.id` / `parkirin123` (petugas) |
 | Aplikasi Android | APK di [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases) |
-| Video demo | <link YouTube> |
+| Video demo | https://youtu.be/ynGTQwE78Xo |
 
 ## Daftar isi
 
@@ -408,4 +408,4 @@ Log pemanggilan live, daftar tes otomatis, dan screenshot ada di [`README.txt`](
 | Panduan integrasi | [`docs/INTEGRATION_GUIDE.md`](docs/INTEGRATION_GUIDE.md) |
 | Dokumentasi aplikasi | [`docs/Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf`](docs/Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf) |
 | APK Android | [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases) |
-| Video demo | <link YouTube> |
+| Video demo | https://youtu.be/ynGTQwE78Xo |
