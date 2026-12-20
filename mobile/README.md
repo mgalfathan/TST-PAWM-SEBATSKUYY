@@ -24,7 +24,7 @@ Semua panggilan HTTP ada di `src/services/ApiService.js`:
 - JamHijau (kelompok fah): `getAirRisk(lat, lon, profile)` langsung ke `https://fah.stei.site/api/risk` tanpa API key, adapter di `src/services/jamhijau.js`.
 - Dine-N-Dash (`https://tandaihadir.stei.site/api`): `getNearbyFood(lat, lng)`, `getCampusLocations()`, dan `planMeal(input)`, adapter di `src/services/dinendash.js`. Mock hanya aktif kalau `EXPO_PUBLIC_DINENDASH_MOCK=true`, tidak dipakai saat API gagal.
 
-Semua panggilan memakai timeout 10 detik. Data kelompok lain di-cache, dan kalau API mereka mati app menampilkan data terakhir atau pesan yang jelas.
+Semua panggilan memakai timeout 10 detik, kecuali pencarian tempat makan Dine-N-Dash yang diberi 45 detik karena permintaan pertamanya bisa sekitar 32 detik. Data kelompok lain di-cache, dan kalau API mereka mati app menampilkan data terakhir atau pesan yang jelas.
 
 ## Build APK Android
 
@@ -36,12 +36,12 @@ npx.cmd --yes eas-cli@latest build --platform android --profile preview
 
 Profil `preview` di `eas.json` menghasilkan APK dengan URL HTTPS untuk ParkirIn dan Dine-N-Dash. Setelah build selesai, unduh APK dari EAS untuk dipasang di HP Android.
 
-[Unduh APK uji dari Expo EAS](https://expo.dev/accounts/arkandhafs-team/projects/parkirin/builds/f97a244e-a7ce-40f4-a71d-5bc69949ec29). Build tersebut dipakai untuk pengujian Android awal. APK rilis dibagikan lewat [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases).
+APK rilis 1.1.0 bisa diunduh di [GitHub Releases v1.1.0](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases/tag/v1.1.0).
 
 ## Testing
 
 ```bash
-npm test     # 56 tes Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati, semua layar bisa di-load, helper timer dan biaya
+npm test     # 61 tes Jest: validasi form, adapter JamHijau dan Dine-N-Dash, cache, timeout, API mati, semua layar bisa di-load, helper timer dan biaya
 ```
 
 ## Menjalankan
