@@ -224,7 +224,7 @@ curl "$BASE/public/availability?near=-6.8932,107.6106&radiusKm=2"
 ```
 
 ```json
-{ "version": "v1", "source": "ParkirIn", "data": [ { "zoneId": "Z-ITB", "name": "Jl. Ganesha (ITB)", "lat": -6.8932, "lng": 107.6106, "totalSlots": 8, "freeSlots": 5, "occupancyRate": 0.38, "tariffPerHour": 2500, "currency": "IDR", "distanceKm": 0 } ], "count": 3 }
+{ "version": "v1", "source": "ParkirIn", "data": [ { "zoneId": "Z-ITB", "name": "Jl. Ganesha (ITB)", "lat": -6.8933, "lng": 107.6105, "totalSlots": 16, "freeSlots": 11, "occupancyRate": 0.31, "tariffPerHour": 3000, "currency": "IDR", "updatedAt": "2026-12-20T05:41:52.428Z", "distanceKm": 0.02 }, ... ], "count": 6 }
 ```
 
 Simulasi sensor:
@@ -371,7 +371,7 @@ TST-PAWM-SEBATSKUYY/
 - Data disimpan di file JSON pada volume Docker. Cukup untuk demo, belum untuk beban tinggi.
 - Pembayaran masih simulasi. Di produksi diganti payment gateway melalui ACL yang sama.
 - Sensor dan ANPR disimulasikan: setiap 5 menit service menggeser okupansi tiap zona mengikuti pola jam (kendaraan masuk membuat sesi, kendaraan keluar menyelesaikan sesi dan membayar). Bisa dimatikan dengan `SIMULATE_SENSORS=false`. Status slot juga bisa dikirim lewat `PATCH /api/slots/:id/sensor`.
-- Data awal: 8 zona di Bandung (Braga, Asia Afrika, Dago, Ganesha, Dipatiukur, Riau, Sultan Agung, Ciwalk) dengan 184 slot. Nama jalan dan koordinat asli, tarif dasar mengacu Perwal Bandung No. 66/2021 dan Kepwal 551/Kep.3132-Dishub/2022. Okupansi, plat nomor, dan riwayat transaksi adalah simulasi.
+- Data awal: 8 zona di Bandung (Braga, Asia Afrika, Dago, Ganesha, Dipatiukur, Riau, Sultan Agung, Ciwalk) dengan 184 slot. Nama jalan dan koordinat asli, tarif dasar tepi jalan mengacu Perwal Bandung No. 66/2021. Tarif Ciwalk (Rp5.000, batas Rp4.000-7.000) masih mengikuti Kepwal 551/Kep.3132-Dishub/2022 yang sudah dicabut oleh Kepwal 551/Kep.155-Dishub/2023, jadi semua angka tarif adalah parameter simulasi, bukan tarif resmi. Okupansi, pelat nomor, dan riwayat transaksi juga simulasi.
 
 ## 9. Integrasi dengan kelompok lain (Tugas 3)
 
@@ -392,7 +392,7 @@ Layanan baru **ParkirIn+ : Parkir Sehat dan Tepat Waktu** menggabungkan ParkirIn
 | Kelompok | Endpoint ParkirIn | Format data | Batas pemanggilan | Kontak |
 | --- | --- | --- | --- | --- |
 | Dine-N-Dash | `GET https://sebatskuy.stei.site/api/public/availability?near=lat,lng&radiusKm=2` (lewat adapter `GET /api/mobility/external/parking-availability` mereka) | JSON `v1`: `zoneId`, `name`, `lat`, `lng`, `freeSlots`, `totalSlots`, `tariffPerHour` (IDR/jam), `distanceKm` | 30/menit per IP tanpa key, 120/menit dengan API key (`X-API-Key`) | Fathan (PIC backend), GitHub Issue repo ini |
-| JamHijau (kelompok fah, K02) | `GET https://sebatskuy.stei.site/api/public/availability?near=lat,lng&radiusKm=2`, dipakai di fitur parkir terdekat pada layar Detail Rencana aplikasi mereka | Sama | Sama | Fathan (PIC backend), GitHub Issue repo ini |
+| JamHijau (kelompok fah, K02) | `GET https://sebatskuy.stei.site/api/public/availability?near=lat,lng&radiusKm=2`, disepakati untuk fitur parkir terdekat pada layar Detail Rencana aplikasi mereka (pemakaian dari sisi JamHijau belum kami verifikasi) | Sama | Sama | Fathan (PIC backend), GitHub Issue repo ini |
 
 API key per kelompok diterbitkan admin lewat `POST /api/admin/api-keys` dan dikirim lewat kanal pribadi. Pemanggilan per key tercatat di `GET /api/admin/api-keys`.
 
