@@ -12,7 +12,7 @@ Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Aplikasi
 | Base URL API | `https://sebatskuy.stei.site/api` |
 | Dokumentasi API | [`/api/docs`](https://sebatskuy.stei.site/api/docs) (Swagger UI), [`/api/openapi.yaml`](https://sebatskuy.stei.site/api/openapi.yaml) |
 | Akun uji | `driver@parkirin.id` / `parkirin123` (pengendara), `petugas@parkirin.id` / `parkirin123` (petugas) |
-| Aplikasi Android | APK di [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases) |
+| Aplikasi Android | APK di [GitHub Releases v1.1.0](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases/tag/v1.1.0) |
 | Video demo | https://youtu.be/ynGTQwE78Xo |
 
 ## Daftar isi
@@ -134,6 +134,8 @@ Semua endpoint diawali base URL `https://sebatskuy.stei.site` (cadangan `https:/
 | POST | `/api/auth/login` | Publik | Login, mendapat JWT |
 | GET | `/api/auth/me` | Login | Profil pengguna |
 | POST | `/api/auth/me/vehicles` | Login | Tambah plat nomor kendaraan |
+| PUT | `/api/auth/me/vehicles/:plate` | Login | Ubah plat nomor. Ditolak 409 kalau plat sedang dipakai reservasi atau sesi aktif |
+| DELETE | `/api/auth/me/vehicles/:plate` | Login | Hapus plat nomor. Ditolak 409 kalau plat sedang dipakai reservasi atau sesi aktif |
 | GET | `/api/zones` | Login | Daftar zona. Query opsional `available=true` |
 | GET | `/api/zones/:zoneId` | Login | Detail zona, tarif, status tiap slot |
 | GET | `/api/zones/:zoneId/tariff` | Login | Rincian tarif dinamis |
@@ -291,6 +293,8 @@ sudo systemctl status cloudflared
 curl https://sebatskuy.stei.site/api/health
 ```
 
+Setelah terpasang, deploy berjalan otomatis: setiap push ke `main` dites oleh GitHub Actions (`.github/workflows/ci.yml`), lalu `deploy.yml` menjalankan `git pull` dan `docker compose up -d --build` di STB lewat self-hosted runner dan mengecek `/api/health`.
+
 Port router tidak perlu dibuka di semua opsi. Port `8080` di STB hanya untuk tes lokal (`curl http://localhost:8080/api/health`).
 
 Perintah berguna:
@@ -335,6 +339,7 @@ TST-PAWM-SEBATSKUYY/
 ├── README.txt                 dokumen integrasi Tugas 3 (ParkirIn+)
 ├── docker-compose.yml         core-service, gateway, tunnel (profile quick / token)
 ├── .env.example               contoh konfigurasi, salin ke .env
+├── .github/workflows/         ci.yml (tes otomatis) dan deploy.yml (deploy ke STB)
 ├── gateway/
 │   └── nginx.conf             reverse proxy + rate limit
 ├── core-service/              microservice Node.js + Express
@@ -357,7 +362,8 @@ TST-PAWM-SEBATSKUYY/
 │   └── __tests__/             tes Jest
 └── docs/
     ├── INTEGRATION_GUIDE.md   panduan integrasi untuk kelompok lain
-    └── Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf
+    ├── Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf
+    └── bukti/                 screenshot uji fungsional dan integrasi di HP
 ```
 
 ## 8. Batasan
@@ -396,7 +402,7 @@ Setiap kartu partner di aplikasi dimuat terpisah dengan timeout, cache, dan pesa
 
 ### Bukti
 
-Log pemanggilan live, daftar tes otomatis, dan screenshot ada di [`README.txt`](README.txt) bagian 6, dan ditunjukkan di video demo.
+Log pemanggilan live dan daftar tes otomatis ada di [`README.txt`](README.txt) bagian 6. Screenshot uji di HP ada di [`docs/bukti/`](docs/bukti/), dan semuanya ditunjukkan di video demo.
 
 ## 10. Dokumen pengumpulan
 
@@ -407,5 +413,5 @@ Log pemanggilan live, daftar tes otomatis, dan screenshot ada di [`README.txt`](
 | README Tugas 3 | [`README.txt`](README.txt) |
 | Panduan integrasi | [`docs/INTEGRATION_GUIDE.md`](docs/INTEGRATION_GUIDE.md) |
 | Dokumentasi aplikasi | [`docs/Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf`](docs/Dokumentasi-Aplikasi-ParkirIn-Sebatskuy.pdf) |
-| APK Android | [GitHub Releases](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases) |
+| APK Android | [GitHub Releases v1.1.0](https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases/tag/v1.1.0) |
 | Video demo | https://youtu.be/ynGTQwE78Xo |

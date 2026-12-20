@@ -4,7 +4,8 @@ Kelompok Sebatskuy (K02)
   Muhammad Ghiffary Alfathan (18224084), Backend & Bisnis
   Muhammad Arkan Dhaifullah (18224116), Mobile Developer
 
-URL layanan baru : aplikasi mobile ParkirIn (Aplikasi_Release.apk, link di mobile/README.md)
+URL layanan baru : aplikasi mobile ParkirIn, APK di
+                   https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY/releases/tag/v1.1.0
 Repositori       : https://github.com/mgalfathan/TST-PAWM-SEBATSKUYY
 API sendiri      : https://sebatskuy.stei.site/api   (cadangan: https://sebatskuy.site/api)
 Swagger          : https://sebatskuy.stei.site/api/docs
@@ -140,8 +141,11 @@ a) Tes otomatis
    - mobile/__tests__/integration.test.js: JamHijau sukses, data lama saat mati,
      429 + Retry-After, cache, timeout, respons HTML. Dine-N-Dash: tempat makan
      (urut jarak, label), list kosong, 502, respons rusak, daftar gedung, rencana
-     makan dengan koordinat.
+     makan dengan koordinat, timeout khusus 45 detik untuk pencarian tempat
+     makan, request bersama, dan prefetch (23 tes).
    - mobile/__tests__/screens.test.js: semua layar bisa dimuat.
+   - Total 61 tes Jest dan 11 tes core-service, semuanya lulus dan dijalankan
+     otomatis oleh GitHub Actions di setiap push.
 
 b) Pemanggilan live (6 Desember 2026)
    - JamHijau: GET https://fah.stei.site/api/risk?lat=-6.8933&lon=107.6105&profile=umum
@@ -155,12 +159,15 @@ b) Pemanggilan live (6 Desember 2026)
      parking-availability?lat=-6.8933&lng=107.6105&radius_km=2
      -> 200, source "ParkirIn", 6 zona ParkirIn dengan slot kosong dan tarif
 
-c) Screenshot (folder docs/bukti/)
-   - 01-udara-ganesha.png, 02-udara-zona-lain.png   kartu udara di 2 zona
-   - 03-tempat-makan.png                            Tempat Makan Terdekat
-   - 04-parkir-makan.png                            hasil Parkir & Makan
-   - 05-partner-gagal.png                           pesan saat partner tidak bisa dihubungi
-   - 06-postman-jamhijau.png, 07-postman-dinendash.png
-   - 08-dinendash-baca-parkirin.png                 timbal balik
-   - 09-jest.png                                    hasil npm test
-   Semua juga ditunjukkan di video.
+c) Screenshot di HP Samsung Galaxy A55, 19 Desember 2026 (folder docs/bukti/)
+   - I01-a-udara-cihampelas.jpg, I01-b-udara-beranda.jpg   kartu udara
+   - I02-a-udara-gagal.jpg                    kartu udara saat koneksi putus
+   - I03-a-tempat-makan.jpg                   Tempat Makan Terdekat di Ganesha
+   - I05-a-makan-gagal.jpg                    tempat makan gagal dimuat, Coba Lagi
+   - I06-a-form.jpg, I06-b-rekomendasi.jpg    form dan hasil Parkir & Makan
+   - I07-a-tidak-keburu.jpg                   jadwal terlalu mepet
+   - I09-a-loading.jpg, I12-a-makan-loading.jpg   indikator loading
+   - I13-a-mode-pesawat.jpg, I13-b-detail-offline.jpg  API tidak terjangkau
+   - F01 sampai F12                           uji fungsional aplikasi
+   Timbal balik (Dine-N-Dash membaca ParkirIn) dibuktikan lewat pemanggilan
+   live di poin b. Semua juga ditunjukkan di video.
