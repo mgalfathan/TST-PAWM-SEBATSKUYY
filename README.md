@@ -198,8 +198,10 @@ Daftar zona (simpan token di `TOKEN`):
 curl $BASE/zones -H "Authorization: Bearer $TOKEN"
 ```
 
+Contoh objek pertama dari 8 zona (`count` = 8). Okupansi dan tarif berubah mengikuti simulasi:
+
 ```json
-{ "data": [ { "id": "Z-BRAGA", "name": "Jl. Braga", "totalSlots": 10, "freeSlots": 7, "occupancyRate": 0.3, "tariffPerHour": 4000 } ], "count": 8 }
+{ "id": "Z-BRAGA", "name": "Jl. Braga", "address": "Jl. Braga (Jl. Naripan - Jl. Suniaraja)", "district": "Sumur Bandung", "kind": "on_street", "operatingHours": "07.00-23.00", "location": { "lat": -6.9175, "lng": 107.6093 }, "totalSlots": 24, "freeSlots": 1, "occupancyRate": 0.96, "baseTariff": 5000, "tariffPerHour": 7500 }
 ```
 
 Reservasi, check-in, check-out, bayar:
@@ -223,8 +225,10 @@ Data publik untuk kelompok lain (tanpa token):
 curl "$BASE/public/availability?near=-6.8932,107.6106&radiusKm=2"
 ```
 
+Respons berisi `version`, `source`, `data` (array zona) dan `count` (jumlah zona, di sini 6). Contoh objek pertama di `data`:
+
 ```json
-{ "version": "v1", "source": "ParkirIn", "data": [ { "zoneId": "Z-ITB", "name": "Jl. Ganesha (ITB)", "lat": -6.8933, "lng": 107.6105, "totalSlots": 16, "freeSlots": 11, "occupancyRate": 0.31, "tariffPerHour": 3000, "currency": "IDR", "updatedAt": "2026-12-20T05:41:52.428Z", "distanceKm": 0.02 }, ... ], "count": 6 }
+{ "zoneId": "Z-ITB", "name": "Jl. Ganesha (ITB)", "lat": -6.8933, "lng": 107.6105, "totalSlots": 16, "freeSlots": 11, "occupancyRate": 0.31, "tariffPerHour": 3000, "currency": "IDR", "updatedAt": "2026-12-20T05:41:52.428Z", "distanceKm": 0.02 }
 ```
 
 Simulasi sensor:
